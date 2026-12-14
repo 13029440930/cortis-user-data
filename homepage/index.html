@@ -3428,9 +3428,9 @@ applyAuthUI();
 /* 天气：只请求本站接口，服务端按 IP 定位 */
 fetch('/api/weather').then(function(r){ return r.json();}).then(function(w){
 if(!w) return;
-var t = document.querySelector('.weather.temp');
-var loc = document.querySelector('.weather.loc');
-var cond = document.querySelector('.weather.cond');
+var t = document.querySelector('.weather .temp');
+var loc = document.querySelector('.weather .loc');
+var cond = document.querySelector('.weather .cond');
 if(t && w.temp!== undefined) t.textContent = w.temp + '°';
 if(loc && w.city) loc.textContent = w.city;
 if(cond && w.desc) cond.childNodes[cond.childNodes.length - 1].textContent =
