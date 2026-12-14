@@ -12,6 +12,8 @@ const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const GH = 'https://api.github.com/repos/13029440930/cortis-user-data/contents/homepage/';
 const LOCAL_USERS = path.join(__dirname, 'users.local.json');
+const LOCAL_ABOUT = path.join(__dirname, 'about.local.json');
+const ABOUT_DEFAULT = { name: '暂未公开', intro: '暂未公开', role: '暂未公开', email: '暂未公开', phone: '暂未公开', other: '暂未公开' };
 
 async function ghFile(name) {
   const r = await fetch(GH + name, {
@@ -45,6 +47,19 @@ async function loadUsers() {
 async function saveUsers(users, sha) {
   if (process.env.GITHUB_TOKEN) return ghPut('users.json', users, sha);
   fs.writeFileSync(LOCAL_USERS, JSON.stringify(users, null, 2));
+}
+
+async function loadAbout() {
+  if (process.env.GITHUB_TOKEN) {
+    const f = await ghFile('about.json');
+    return { about: { ...ABOUT_DEFAULT, ...(f.data || {}) }, sha: f.sha };
+  }
+  try { return { about: { ...ABOUT_DEFAULT, ...JSON.parse(fs.readFileSync(LOCAL_ABOUT, 'utf8')) }, sha: null }; }
+  catch (e) { return { about: { ...ABOUT_DEFAULT }, sha: null }; }
+}
+async function saveAbout(about, sha) {
+  if (process.env.GITHUB_TOKEN) return ghPut('about.json', about, sha);
+  fs.writeFileSync(LOCAL_ABOUT, JSON.stringify(about, null, 2));
 }
 
 function hashPass(pass) {
@@ -107,6 +122,28 @@ function recordFail(ip) {
   else f.n++;
 }
 
+// 登录/注册日志：仅保存在服务器内存，重启后清空（管理后台展示真实记录，不编造历史）
+const authLogs = [];
+function parseUA(ua) {
+  ua = String(ua || '');
+  let browser = '未知', os = '未知', device = 'Desktop';
+  if (/Edg\//.test(ua)) browser = 'Edge';
+  else if (/Chrome\//.test(ua)) browser = 'Chrome';
+  else if (/Firefox\//.test(ua)) browser = 'Firefox';
+  else if (/Safari\//.test(ua)) browser = 'Safari';
+  if (/Windows/.test(ua)) os = 'Windows';
+  else if (/iPhone|iPad/.test(ua)) { os = 'iOS'; device = /iPad/.test(ua) ? 'iPad' : 'iPhone'; }
+  else if (/Android/.test(ua)) { os = 'Android'; device = 'Android'; }
+  else if (/Mac OS/.test(ua)) os = 'macOS';
+  else if (/Linux/.test(ua)) os = 'Linux';
+  return { browser, os, device };
+}
+function logAuth(req, ip, account, type) {
+  const ua = parseUA(req.headers['user-agent']);
+  authLogs.unshift({ time: new Date().toISOString(), account, type, ip: ip || '', ...ua });
+  if (authLogs.length > 200) authLogs.length = 200;
+}
+
 const wCache = {};
 async function weather(ip) {
   const key = ip || 'default';
@@ -143,7 +180,71 @@ const server = http.createServer(async (req, res) => {
 
     if (u.pathname === '/api/me') {
       const s = getSession(req);
-      return send(res, s ? { account: s.account, name: s.name, role: s.role } : { guest: true });
+      if (!s) return send(res, { guest: true });
+      let createdAt = null;
+      if (s.role !== 'admin') {
+        const { users } = await loadUsers();
+        createdAt = users[s.account] ? users[s.account].createdAt || null : null;
+      }
+      return send(res, { account: s.account, name: s.name, role: s.role, createdAt });
+    }
+
+    if (u.pathname === '/api/profile' && req.method === 'POST') {
+      const s = getSession(req);
+      if (!s) return send(res, { error: '请先登录' }, 401);
+      if (s.role === 'admin') return send(res, { error: '管理员昵称固定为大王，如需修改请联系站点维护者' }, 400);
+      const b = await readBody(req);
+      const nick = String(b.nick || b.nickname || '').trim().slice(0, 24);
+      if (!nick) return send(res, { error: '昵称不能为空' }, 400);
+      const { users, sha } = await loadUsers();
+      if (!users[s.account]) return send(res, { error: '账号不存在' }, 404);
+      users[s.account].nick = nick;
+      await saveUsers(users, sha);
+      for (const sess of sessions.values()) if (sess.account === s.account) sess.name = nick;
+      return send(res, { ok: true, account: s.account, name: nick, role: s.role });
+    }
+
+    if (u.pathname === '/api/password' && req.method === 'POST') {
+      const s = getSession(req);
+      if (!s) return send(res, { error: '请先登录' }, 401);
+      if (s.role === 'admin') return send(res, { error: '管理员密码不在此修改，请在 Altare 环境变量 ADMIN_PASSWORD 中修改' }, 400);
+      if (tooManyFails(ip)) return send(res, { error: '尝试次数太多，10 分钟后再试' }, 429);
+      const b = await readBody(req);
+      const oldPass = String(b.oldPass || b.oldPassword || '');
+      const newPass = String(b.newPass || b.newPassword || '');
+      const newPass2 = b.newPass2 !== undefined ? String(b.newPass2) : (b.newPassword2 !== undefined ? String(b.newPassword2) : undefined);
+      if (newPass.length < 6) return send(res, { error: '新密码至少 6 位' }, 400);
+      if (newPass2 !== undefined && newPass2 !== newPass) return send(res, { error: '两次新密码不一致' }, 400);
+      if (newPass === oldPass) return send(res, { error: '新密码不能与旧密码相同' }, 400);
+      const { users, sha } = await loadUsers();
+      const usr = users[s.account];
+      if (!usr) return send(res, { error: '账号不存在' }, 404);
+      if (!verifyPass(oldPass, usr.pass)) { recordFail(ip); return send(res, { error: '旧密码不对' }, 401); }
+      usr.pass = hashPass(newPass);
+      await saveUsers(users, sha);
+      fails.delete(ip);
+      // 改密后注销该账号的其他会话，保留当前会话
+      for (const [tok, sess] of sessions) if (sess.account === s.account && tok !== s.token) sessions.delete(tok);
+      return send(res, { ok: true });
+    }
+
+    if (u.pathname === '/api/about' && req.method === 'GET') {
+      const { about } = await loadAbout();
+      return send(res, about);
+    }
+
+    if (u.pathname === '/api/about' && (req.method === 'PUT' || req.method === 'POST')) {
+      const s = getSession(req);
+      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
+      const b = await readBody(req);
+      const { sha } = await loadAbout();
+      const about = {};
+      for (const k of Object.keys(ABOUT_DEFAULT)) {
+        const v = String(b[k] || '').trim().slice(0, k === 'intro' ? 500 : 120);
+        about[k] = v || ABOUT_DEFAULT[k];
+      }
+      await saveAbout(about, sha);
+      return send(res, about);
     }
 
     if (u.pathname === '/api/logout' && req.method === 'POST') {
@@ -166,6 +267,7 @@ const server = http.createServer(async (req, res) => {
       users[account] = { nick, pass: hashPass(pass), role: 'user', banned: false, createdAt: new Date().toISOString() };
       await saveUsers(users, sha);
       const token = newSession(account, nick, 'user');
+      logAuth(req, ip, account, '注册');
       return send(res, { token, account, name: nick, role: 'user' });
     }
 
@@ -178,6 +280,7 @@ const server = http.createServer(async (req, res) => {
       if (ADMIN_EMAIL && ADMIN_PASSWORD && account === ADMIN_EMAIL && safeEqual(pass, ADMIN_PASSWORD)) {
         fails.delete(ip);
         const token = newSession(account, '大王', 'admin');
+        logAuth(req, ip, account, '管理员登录');
         return send(res, { token, account, name: '大王', role: 'admin' });
       }
       const { users } = await loadUsers();
@@ -190,6 +293,7 @@ const server = http.createServer(async (req, res) => {
       fails.delete(ip);
       const name = usr.nick || account.split('@')[0];
       const token = newSession(account, name, usr.role || 'user');
+      logAuth(req, ip, account, '登录');
       return send(res, { token, account, name, role: usr.role || 'user' });
     }
 
@@ -202,6 +306,12 @@ const server = http.createServer(async (req, res) => {
       })));
     }
 
+    if (u.pathname === '/api/admin/logs') {
+      const s = getSession(req);
+      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
+      return send(res, authLogs);
+    }
+
     if (u.pathname === '/api/admin/ban' && req.method === 'POST') {
       const s = getSession(req);
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
@@ -211,6 +321,7 @@ const server = http.createServer(async (req, res) => {
       if (!users[account]) return send(res, { error: '用户不存在' }, 404);
       users[account].banned = !users[account].banned;
       await saveUsers(users, sha);
+      if (users[account].banned) for (const [tok, sess] of sessions) if (sess.account === account) sessions.delete(tok);
       return send(res, { ok: true, account, banned: users[account].banned });
     }
 

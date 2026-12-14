@@ -241,7 +241,7 @@
   .msg.show{display:block}
   .topbar{transition:background .3s}
 
-  /* ---------- 子页面框架（hash 路由） ---------- */
+  /* ---------- 子页面（hash 路由） ---------- */
   .view{display:none}
   .view.active{display:block}
   body.page .hero-home{display:none}
@@ -288,28 +288,130 @@
   .cloud-panel{margin-top:28px;max-width:820px;margin-left:auto;margin-right:auto;background:#161617;border-radius:24px;padding:28px 30px;color:#a1a1a6;font-size:14px;line-height:1.7}
   .cloud-panel b{color:#fff;font-weight:600}
   a.ext{color:#2997ff}
-  /* 管理后台 + 提示（沿用苹果风格） */
-  .admin-panel{display:none;background:#f5f5f7}
-  .admin-panel.show{display:block}
-  .admin-list{max-width:820px;margin:0 auto;background:#fff;border-radius:24px;padding:10px 28px;box-shadow:0 10px 40px rgba(0,0,0,.06)}
-  .admin-row{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid #e8e8ed;font-size:15px}
-  .admin-row:last-child{border-bottom:0}
-  .admin-row .who{flex:1;text-align:left}
-  .admin-row .who b{display:block;font-size:16px}
-  .admin-row .who span{color:var(--muted);font-size:13px}
-  .admin-row .st{color:var(--muted);font-size:13px}
-  .admin-row button{border:0;border-radius:980px;padding:7px 18px;font-size:14px;background:#f5f5f7;color:var(--blue);cursor:pointer;font-family:inherit}
-  .admin-empty{padding:28px 0;text-align:center;color:var(--muted)}
-  .toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,16px);z-index:60;background:rgba(29,29,31,.92);color:#fff;
-    padding:12px 22px;border-radius:980px;font-size:15px;opacity:0;visibility:hidden;transition:.3s;backdrop-filter:blur(12px)}
-  .toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
-  .user .logout,.sub-top .user-light .logout{display:none;font-size:13px;padding-left:8px;border-left:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.75)}
-  .sub-top .user-light .logout{border-left-color:#d2d2d7;color:var(--muted)}
-  .user .logout.show,.sub-top .user-light .logout.show{display:inline}
   @media (max-width: 1100px){
     .wrap,.sub-top .inner{width:auto;margin:0 24px}
     .frame-grid,.about-card,.cloud .drives.slim{grid-template-columns:1fr}
     .page-hero h1{font-size:42px}
+  }
+
+
+  /* ================= 第三版新增样式 ================= */
+  /* 轮播：新增 5 个公益主题的背景（原有 3 张的样式不变） */
+  .slide.s4{background:
+      radial-gradient(ellipse 55% 50% at 80% 30%, rgba(255,150,60,.30), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 15% 85%, rgba(255,80,60,.16), transparent 70%),
+      linear-gradient(165deg,#160a06 0%,#2e140b 50%,#4a2412 100%)}
+  .slide.s5{background:
+      radial-gradient(ellipse 55% 50% at 78% 32%, rgba(255,190,120,.26), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 18% 85%, rgba(200,140,80,.16), transparent 70%),
+      linear-gradient(165deg,#140d08 0%,#2a1c12 50%,#3e2a1a 100%)}
+  .slide.s6{background:
+      radial-gradient(ellipse 55% 50% at 80% 30%, rgba(255,170,200,.26), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 18% 85%, rgba(170,140,255,.18), transparent 70%),
+      linear-gradient(165deg,#140a16 0%,#2a1430 50%,#3e2046 100%)}
+  .slide.s7{background:
+      radial-gradient(ellipse 55% 50% at 80% 30%, rgba(90,200,230,.26), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 18% 85%, rgba(120,220,140,.18), transparent 70%),
+      linear-gradient(165deg,#04121a 0%,#07283a 50%,#0c3d4a 100%)}
+  .slide.s8{background:
+      radial-gradient(ellipse 55% 50% at 80% 30%, rgba(255,90,110,.28), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 18% 85%, rgba(255,140,150,.14), transparent 70%),
+      linear-gradient(165deg,#160508 0%,#320b12 50%,#4e121c 100%)}
+  .art-side{position:absolute;right:12%;top:50%;transform:translateY(-42%);width:340px;height:340px;opacity:.9}
+  .hero .dots .d{white-space:nowrap}
+
+  /* 导航：按身份显示 / 隐藏（游客隐藏个人中心、管理后台） */
+  .nav .item.auth-only, .nav .item.admin-only,
+  .sub-top .nav-light .item.auth-only, .sub-top .nav-light .item.admin-only{display:none}
+  body.logged-in .nav .item.auth-only, body.logged-in .sub-top .nav-light .item.auth-only{display:flex}
+  body.logged-in.is-admin .nav .item.admin-only, body.logged-in.is-admin .sub-top .nav-light .item.admin-only{display:flex}
+  .sub-top .nav-light .item{white-space:nowrap}
+  .user .logout, .user-light .logout{font-size:13px;color:rgba(255,255,255,.75);padding-left:8px;border-left:1px solid rgba(255,255,255,.25)}
+  .user-light .logout{color:var(--muted);border-left-color:#d2d2d7}
+  .user .avatar img, .user-light .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+
+  /* 趣味工具卡片插画 */
+  .tool-art{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);width:260px;height:170px;border-radius:20px;background:#fff;
+      box-shadow:0 12px 36px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:600;color:#1d1d1f;letter-spacing:-.02em}
+  .tool-art.dark{background:#1d1d1f;color:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:40px}
+  .tool-art .wheel{width:120px;height:120px;border-radius:50%;background:conic-gradient(#ff453a,#ffd60a,#30d158,#64d2ff,#0a84ff,#bf5af2,#ff453a);position:relative}
+  .tool-art .wheel::after{content:"";position:absolute;inset:30px;border-radius:50%;background:#fff}
+  .tool-art .qr{width:120px;height:120px;background:
+      linear-gradient(#1d1d1f 0 0) 0 0/36px 36px no-repeat,linear-gradient(#1d1d1f 0 0) 100% 0/36px 36px no-repeat,linear-gradient(#1d1d1f 0 0) 0 100%/36px 36px no-repeat,
+      repeating-linear-gradient(90deg,#1d1d1f 0 10px,transparent 10px 20px) 48px 52px/72px 20px no-repeat,
+      repeating-linear-gradient(0deg,#1d1d1f 0 10px,transparent 10px 20px) 60px 0/20px 120px no-repeat,#fff}
+  .card .act .go-tool::after{content:" ›"}
+
+  /* ---------- 通用表单 / 面板（个人中心、后台、工具、关于编辑） ---------- */
+  .pg-grid{display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start}
+  .pg-grid.single{grid-template-columns:1fr;max-width:900px;margin:0 auto}
+  .form-row{margin-bottom:16px}
+  .form-row label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+  .form-row input[type=text],.form-row input[type=password],.form-row input[type=email],.form-row input[type=tel],.form-row input[type=number],
+  .form-row input[type=date],.form-row input[type=datetime-local],.form-row select,.form-row textarea,.tool-box input[type=text],.tool-box input[type=number],
+  .tool-box input[type=date],.tool-box select,.tool-box textarea{
+      width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;font-family:inherit;color:var(--ink);background:#fff;outline:none}
+  .form-row textarea,.tool-box textarea{min-height:150px;resize:vertical;line-height:1.6}
+  .form-row input:focus,.form-row textarea,.form-row select:focus,.tool-box input:focus,.tool-box textarea:focus,.tool-box select:focus{border-color:#8ab8f0}
+  .btn-p{display:inline-flex;align-items:center;justify-content:center;padding:10px 22px;border-radius:980px;border:0;background:#0071e3;color:#fff;font-size:15px;font-weight:500;font-family:inherit;cursor:pointer}
+  .btn-p:hover{background:#0077ed}
+  .btn-s{display:inline-flex;align-items:center;justify-content:center;padding:10px 22px;border-radius:980px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:15px;font-family:inherit;cursor:pointer}
+  .btn-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .fmsg{display:none;margin-top:10px;font-size:14px;color:#b25000}
+  .fmsg.show{display:block}
+  .fmsg.ok{color:#1d7a34}
+  .hint{font-size:13px;color:var(--muted);line-height:1.6;margin-top:10px}
+  .side-card{text-align:center}
+  .side-card .big-avatar{width:120px;height:120px;border-radius:50%;margin:6px auto 14px;background:#e8e8ed;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .side-card .big-avatar svg{width:120px;height:120px}
+  .side-card .big-avatar img{width:100%;height:100%;object-fit:cover}
+  .side-card .nick{font-size:22px;font-weight:700}
+  .side-card .role{margin-top:6px;font-size:14px;color:var(--muted)}
+  .stack .panel + .panel{margin-top:24px}
+  .panel .sub-title{font-size:13px;color:var(--muted);margin:-6px 0 16px}
+
+  /* 管理后台 */
+  .admin-tabs{display:inline-flex;background:#ececf0;border-radius:980px;padding:3px;margin-bottom:22px}
+  .admin-tabs span{padding:8px 22px;border-radius:980px;font-size:14px;color:var(--muted);cursor:pointer;user-select:none}
+  .admin-tabs span.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.10);font-weight:500}
+  .tbl-wrap{overflow-x:auto}
+  table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+  table.tbl th{font-size:12px;color:var(--muted);font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid #e8e8ed;white-space:nowrap}
+  table.tbl td{padding:12px;border-bottom:1px solid #f0f0f3;white-space:nowrap;color:var(--ink)}
+  .mac-box{display:inline-block;min-width:150px;padding:5px 10px;border:1px dashed #c7c7cc;border-radius:8px;color:#86868b;background:#fafafa;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+  .stat{background:#fff;border:1px solid #e8e8ed;border-radius:18px;padding:18px 20px}
+  .stat b{display:block;font-size:28px;font-weight:700}
+  .stat span{font-size:13px;color:var(--muted)}
+
+  /* 工具页 */
+  .tool-box{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .tool-box.one{grid-template-columns:1fr}
+  .tool-out{margin-top:14px;padding:18px 20px;border-radius:16px;background:var(--card);font-size:15px;line-height:1.8;min-height:60px;word-break:break-all}
+  .tool-out pre{white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+  .tool-out b{font-weight:600}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .chips button{padding:7px 14px;border-radius:980px;border:1px solid var(--line);background:#fff;font-size:14px;font-family:inherit;cursor:pointer}
+  .chips button:hover{border-color:#8ab8f0;color:#0071e3}
+  .inline-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .swatch{height:120px;border-radius:16px;border:1px solid #e8e8ed;margin-top:12px}
+  input[type=color].picker{width:100%;height:64px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px;cursor:pointer}
+  #qr-canvas{display:block;margin:14px auto 0;background:#fff;border:1px solid #e8e8ed;border-radius:12px;max-width:100%}
+  .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .kv div{background:#fff;border:1px solid #e8e8ed;border-radius:12px;padding:10px 12px;font-size:14px}
+  .kv div span{display:block;font-size:12px;color:var(--muted)}
+
+  /* 关于页：管理员编辑 */
+  .about-wrap{position:relative}
+  .about-edit-bar{position:absolute;right:max(24px, calc((100vw - 1200px) / 2));top:22px;z-index:5;display:flex;gap:10px} /* 页面右上角 */
+  .about-card .ph.editing{padding:0;border:0;background:transparent}
+  .about-card .ph input,.about-card .ph textarea{width:100%;border:1px solid #8ab8f0;border-radius:12px;padding:11px 14px;font-size:15px;font-family:inherit;color:var(--ink);background:#fff;outline:none}
+  .about-card .ph textarea{min-height:96px;resize:vertical;line-height:1.6}
+  .about-status{margin-top:16px;text-align:center;font-size:13px;color:var(--muted)}
+  .about-card .ph a{color:var(--blue)}
+  @media (max-width: 1100px){
+    .pg-grid,.tool-box,.stat-row,.inline-fields{grid-template-columns:1fr}
   }
 
 </style>
@@ -319,7 +421,7 @@
 <!-- ================= 首屏 ================= -->
 <div id="view-home" class="view active home-only"><header class="hero hero-home">
   <!-- 轮播 1：寻人 -->
-  <div class="slide s1 active">
+  <div class="slide s1 active" data-theme="xunren">
     <div class="stars">
       <i style="left:12%;top:18%"></i><i style="left:22%;top:30%"></i><i style="left:34%;top:14%"></i><i style="left:48%;top:24%"></i>
       <i style="left:63%;top:16%"></i><i style="left:77%;top:28%"></i><i style="left:86%;top:15%"></i><i style="left:8%;top:40%"></i><i style="left:92%;top:44%"></i>
@@ -338,7 +440,7 @@
   </div>
 
   <!-- 轮播 2：反诈 -->
-  <div class="slide s2 ">
+  <div class="slide s2" data-theme="fanzha">
     <div class="rings"></div>
     <svg class="shield" viewBox="0 0 360 420" fill="none">
       <path d="M180 14 L334 70 V196 C334 296 270 370 180 406 C90 370 26 296 26 196 V70 Z" fill="rgba(120,190,255,.10)" stroke="rgba(160,215,255,.55)" stroke-width="3"/>
@@ -354,7 +456,7 @@
   </div>
 
   <!-- 轮播 3：公益科普 -->
-  <div class="slide s3">
+  <div class="slide s3" data-theme="kepu">
     <div class="heart"></div>
     <svg class="leaf" viewBox="0 0 300 300" fill="none">
       <path d="M150 262 C150 200 150 150 150 70" stroke="rgba(190,245,215,.55)" stroke-width="6" stroke-linecap="round"/>
@@ -367,6 +469,82 @@
       <h1>懂一点常识，<br>多一份安心。</h1>
       <div class="sub">每日一条公益知识 · 健康、安全、环保，从了解开始</div>
       <div class="cta"><a class="btn ext-link" href="https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm" target="_blank" rel="noopener noreferrer">阅读今日科普</a><a class="link" href="#/gongyi/kepu">往期回顾</a></div>
+    </div>
+  </div>
+
+
+  <!-- 轮播 4：应急安全（第三版新增，随机抽取时使用） -->
+  <div class="slide s4" data-theme="yingji">
+    <svg class="art-side" viewBox="0 0 300 300" fill="none">
+      <path d="M150 30 L262 240 H38 Z" stroke="rgba(255,190,130,.6)" stroke-width="6" stroke-linejoin="round" fill="rgba(255,160,90,.10)"/>
+      <path d="M150 110 V175" stroke="#ffc08a" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="150" cy="206" r="9" fill="#ffc08a"/>
+    </svg>
+    <div class="hero-copy">
+      <div class="eyebrow">每日公益 · <b>应急安全</b></div>
+      <h1>关键自救，<br>守护平安。</h1>
+      <div class="sub">防灾减灾 · 应急避险 · 自救互救</div>
+      <div class="cta"><a class="btn ext-link" href="https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml" target="_blank" rel="noopener noreferrer">了解应急知识</a><a class="link" href="#/gongyi/yingji">进入专题</a></div>
+    </div>
+  </div>
+
+  <!-- 轮播 5：动物保护（第三版新增，随机抽取时使用） -->
+  <div class="slide s5" data-theme="dongwu">
+    <svg class="art-side" viewBox="0 0 300 300" fill="none">
+      <ellipse cx="150" cy="196" rx="52" ry="44" fill="rgba(255,200,150,.22)" stroke="rgba(255,215,175,.6)" stroke-width="4"/>
+      <ellipse cx="84" cy="128" rx="24" ry="30" fill="rgba(255,200,150,.22)" stroke="rgba(255,215,175,.6)" stroke-width="4"/>
+      <ellipse cx="128" cy="92" rx="24" ry="30" fill="rgba(255,200,150,.22)" stroke="rgba(255,215,175,.6)" stroke-width="4"/>
+      <ellipse cx="176" cy="92" rx="24" ry="30" fill="rgba(255,200,150,.22)" stroke="rgba(255,215,175,.6)" stroke-width="4"/>
+      <ellipse cx="218" cy="128" rx="24" ry="30" fill="rgba(255,200,150,.22)" stroke="rgba(255,215,175,.6)" stroke-width="4"/>
+    </svg>
+    <div class="hero-copy">
+      <div class="eyebrow">每日公益 · <b>动物保护</b></div>
+      <h1>守护野生<br>动植物。</h1>
+      <div class="sub">尊重生命 · 保护栖息地 · 与自然共生</div>
+      <div class="cta"><a class="btn ext-link" href="https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml" target="_blank" rel="noopener noreferrer">了解保护行动</a><a class="link" href="#/gongyi/dongwu">进入专题</a></div>
+    </div>
+  </div>
+
+  <!-- 轮播 6：助学助老（第三版新增，随机抽取时使用） -->
+  <div class="slide s6" data-theme="zhuxue">
+    <svg class="art-side" viewBox="0 0 300 300" fill="none">
+      <path d="M150 236 C60 180 40 110 92 84 C124 68 146 90 150 104 C154 90 176 68 208 84 C260 110 240 180 150 236Z" fill="rgba(255,180,210,.18)" stroke="rgba(255,200,220,.6)" stroke-width="4"/>
+      <path d="M96 262 H204" stroke="rgba(255,200,220,.35)" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <div class="hero-copy">
+      <div class="eyebrow">每日公益 · <b>助学助老</b></div>
+      <h1>助学暖心，<br>助老护航。</h1>
+      <div class="sub">一份资助 · 一次陪伴 · 让善意抵达需要的人</div>
+      <div class="cta"><a class="btn ext-link" href="https://www.gov.cn/zhengce/202408/content_6970559.htm" target="_blank" rel="noopener noreferrer">了解助学政策</a><a class="link" href="#/gongyi/zhuxue">进入专题</a></div>
+    </div>
+  </div>
+
+  <!-- 轮播 7：环保行动（第三版新增，随机抽取时使用） -->
+  <div class="slide s7" data-theme="huanbao">
+    <svg class="art-side" viewBox="0 0 300 300" fill="none">
+      <circle cx="150" cy="150" r="104" stroke="rgba(150,220,240,.55)" stroke-width="4" fill="rgba(120,210,230,.08)"/>
+      <path d="M50 150 H250 M150 46 C110 90 110 210 150 254 M150 46 C190 90 190 210 150 254" stroke="rgba(150,220,240,.35)" stroke-width="3"/>
+      <path d="M170 110 C210 120 214 170 176 190 C160 170 156 136 170 110Z" fill="rgba(150,230,170,.25)" stroke="rgba(170,240,190,.65)" stroke-width="3"/>
+    </svg>
+    <div class="hero-copy">
+      <div class="eyebrow">每日公益 · <b>环保行动</b></div>
+      <h1>美丽中国，<br>我是行动者。</h1>
+      <div class="sub">绿色生活 · 低碳出行 · 从身边小事做起</div>
+      <div class="cta"><a class="btn ext-link" href="https://www.gov.cn/zhengce/202405/content_6955685.htm" target="_blank" rel="noopener noreferrer">了解环保倡议</a><a class="link" href="#/gongyi/huanbao">进入专题</a></div>
+    </div>
+  </div>
+
+  <!-- 轮播 8：无偿献血（第三版新增，随机抽取时使用） -->
+  <div class="slide s8" data-theme="xianxue">
+    <svg class="art-side" viewBox="0 0 300 300" fill="none">
+      <path d="M150 40 C150 40 70 140 70 186 A80 80 0 0 0 230 186 C230 140 150 40 150 40Z" fill="rgba(255,110,125,.20)" stroke="rgba(255,150,160,.65)" stroke-width="4"/>
+      <path d="M112 190 A38 38 0 0 0 150 226" stroke="rgba(255,190,195,.55)" stroke-width="6" stroke-linecap="round"/>
+    </svg>
+    <div class="hero-copy">
+      <div class="eyebrow">每日公益 · <b>无偿献血</b></div>
+      <h1>献出热血，<br>传递生命。</h1>
+      <div class="sub">一次献血 · 一份希望 · 感谢每一位献血者</div>
+      <div class="cta"><a class="btn ext-link" href="https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html" target="_blank" rel="noopener noreferrer">了解献血法规</a><a class="link" href="#/gongyi/xianxue">进入专题</a></div>
     </div>
   </div>
 
@@ -393,6 +571,8 @@
       <a class="item dd" data-dd="gongyi">公益 <span class="car">▼</span></a>
       <a class="item dd" data-dd="yunpan">云盘 <span class="car">▼</span></a>
       <a class="item about-link" href="#/about">关于</a>
+      <a class="item auth-only" href="#/profile">个人中心</a>
+      <a class="item admin-only" href="#/admin">管理后台</a>
     </nav>
 
     <div class="user">
@@ -400,7 +580,7 @@
         <svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="5" fill="rgba(255,255,255,.85)"/><path d="M5.5 27c1.2-5.2 5-7.6 9.5-7.6s8.3 2.4 9.5 7.6z" fill="rgba(255,255,255,.85)"/></svg>
       </div>
       <span class="name">游客</span>
-      <span class="login">登录 / 注册</span><span class="logout">退出</span>
+      <span class="login">登录 / 注册</span>
     </div>
   </div>
 
@@ -409,23 +589,15 @@
   <div class="dropdown">
     <div class="dd-grid">
       <div class="dd-col">
-        <h4>资源分类</h4>
-        <a>文档资料</a><a>软件工具</a><a>影音素材</a><a>设计模板</a>
+        <h4>趣味工具合集</h4>
+        <a href="#/tools/date" data-tool="date">时间日期计算器</a><a href="#/tools/color" data-tool="color">颜色取色器</a><a href="#/tools/text" data-tool="text">文本处理</a>
       </div>
       <div class="dd-col">
         <h4>&nbsp;</h4>
-        <a>学习课程</a><a>音乐音频</a><a>电子书</a><a>壁纸图集</a>
-      </div>
-      <div class="dd-col small">
-        <h4>热门专题</h4>
-        <a>本周精选</a><a>最新上传</a><a>下载排行</a><a>免费资源</a><a>合集打包</a>
-      </div>
-      <div class="dd-col small">
-        <h4>快捷入口</h4>
-        <a>下载记录</a><a>个人云盘</a><a>提交资源</a>
+        <a href="#/tools/qrcode" data-tool="qrcode">二维码生成器</a><a href="#/tools/unit" data-tool="unit">简易单位换算</a><a href="#/tools/json" data-tool="json">JSON格式化工具</a>
       </div>
     </div>
-    <div class="dd-foot">游客可浏览分类；打开资源详情或下载时需要登录。</div>
+    <div class="dd-foot">游客可浏览工具介绍；点击工具需要登录，登录后即可使用。</div>
   </div>
 
   <div class="daily">每日更新 · 自动轮播</div>
@@ -437,99 +609,98 @@
   <div class="progress"><span></span></div>
 </header>
 
-<!-- ================= 资源推荐 ================= -->
-<section class="recommend">
+<!-- ================= 趣味工具合集（原“资源推荐”，第三版重构） ================= -->
+<section class="recommend" id="tools">
   <div class="wrap">
     <div class="sec-head">
-      <h2>资源推荐。</h2>
-      <p>精选好资源，每日更新。</p>
-      <a class="more">浏览全部资源</a>
+      <h2>趣味工具合集。</h2>
+      <p>六个实用小工具，登录后即可使用。</p>
+      <a class="more" href="#tools">浏览全部工具</a>
     </div>
     <div class="rec">
-      <div class="card">
-        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>登录后查看</span>
-        <div class="tag">文档资料</div>
-        <h3>效率办公模板合集</h3>
-        <div class="desc">表格、汇报、计划，一站配齐。</div>
-        <div class="act"><a>查看详情</a><a class="dl">下载</a></div>
-        <div class="heroart"><div class="ill-doc"><b></b><i></i><i></i><i></i><i></i><i style="width:55%"></i></div></div>
+      <div class="card tool-card" data-tool="date">
+        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="lock-t">登录后使用</span></span>
+        <div class="tag">小工具</div>
+        <h3>时间日期计算器</h3>
+        <div class="desc">日期差、日期推算、星期与倒计时。</div>
+        <div class="act"><a class="go-tool">打开工具</a></div>
+        <div class="heroart"><div class="tool-art">2026</div></div>
       </div>
-      <div class="card">
-        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>登录后查看</span>
-        <div class="tag">软件工具</div>
-        <h3>开发者常用工具包</h3>
-        <div class="desc">精挑细选，开箱即用。</div>
-        <div class="act"><a>查看详情</a><a class="dl">下载</a></div>
-        <div class="heroart"><div class="ill-code"><div class="w"><s></s><s></s><s></s></div>
-          <u style="width:40%;background:#2997ff"></u><u style="width:70%;background:#3a3a3c;margin-left:18px"></u>
-          <u style="width:55%;background:#30d158;margin-left:18px"></u><u style="width:62%;background:#3a3a3c"></u><u style="width:30%;background:#ff9f0a;margin-left:18px"></u></div></div>
+      <div class="card tool-card" data-tool="color">
+        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="lock-t">登录后使用</span></span>
+        <div class="tag">小工具</div>
+        <h3>颜色取色器</h3>
+        <div class="desc">取色并查看 HEX / RGB / HSL 色值。</div>
+        <div class="act"><a class="go-tool">打开工具</a></div>
+        <div class="heroart"><div class="tool-art"><div class="wheel"></div></div></div>
       </div>
-      <div class="card">
-        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>登录后查看</span>
-        <div class="tag">影音素材</div>
-        <h3>4K 自然风光片段</h3>
-        <div class="desc">高清素材，随取随用。</div>
-        <div class="act"><a>查看详情</a><a class="dl">下载</a></div>
-        <div class="heroart"><div class="ill-film"></div></div>
+      <div class="card tool-card" data-tool="text">
+        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="lock-t">登录后使用</span></span>
+        <div class="tag">小工具</div>
+        <h3>文本处理</h3>
+        <div class="desc">大小写转换、去除空格、字符统计。</div>
+        <div class="act"><a class="go-tool">打开工具</a></div>
+        <div class="heroart"><div class="tool-art dark">Aa · 文本</div></div>
       </div>
-      <div class="card">
-        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>登录后查看</span>
-        <div class="tag">设计模板</div>
-        <h3>极简海报与封面</h3>
-        <div class="desc">干净的版式，改字即用。</div>
-        <div class="act"><a>查看详情</a><a class="dl">下载</a></div>
-        <div class="heroart"><div class="ill-design"><s style="background:linear-gradient(160deg,#ffd6a5,#ffadad)"></s><s style="background:linear-gradient(160deg,#a0c4ff,#bdb2ff);height:150px"></s><s style="background:linear-gradient(160deg,#caffbf,#9bf6ff)"></s></div></div>
+      <div class="card tool-card" data-tool="qrcode">
+        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="lock-t">登录后使用</span></span>
+        <div class="tag">小工具</div>
+        <h3>二维码生成器</h3>
+        <div class="desc">输入文字或链接，本地生成二维码。</div>
+        <div class="act"><a class="go-tool">打开工具</a></div>
+        <div class="heroart"><div class="tool-art"><div class="qr"></div></div></div>
       </div>
-      <div class="card">
-        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>登录后查看</span>
-        <div class="tag">学习课程</div>
-        <h3>从零开始学设计</h3>
-        <div class="desc">系统课程与配套讲义。</div>
-        <div class="act"><a>查看详情</a><a class="dl">下载</a></div>
-        <div class="heroart"><div class="ill-book"><s style="left:30px;height:150px;background:#fff"></s><s style="left:96px;height:170px;background:#1d1d1f"></s><s style="left:164px;height:140px;background:#d2d2d7"></s></div></div>
+      <div class="card tool-card" data-tool="unit">
+        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="lock-t">登录后使用</span></span>
+        <div class="tag">小工具</div>
+        <h3>简易单位换算</h3>
+        <div class="desc">长度、重量、温度、面积等常用换算。</div>
+        <div class="act"><a class="go-tool">打开工具</a></div>
+        <div class="heroart"><div class="tool-art">km ⇄ mi</div></div>
       </div>
-      <div class="card">
-        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>登录后查看</span>
-        <div class="tag">音乐音频</div>
-        <h3>专注工作白噪音</h3>
-        <div class="desc">雨声、咖啡馆、森林。</div>
-        <div class="act"><a>查看详情</a><a class="dl">下载</a></div>
-        <div class="heroart"><div class="ill-music"></div></div>
+      <div class="card tool-card" data-tool="json">
+        <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="lock-t">登录后使用</span></span>
+        <div class="tag">小工具</div>
+        <h3>JSON格式化工具</h3>
+        <div class="desc">格式化、压缩与校验 JSON 数据。</div>
+        <div class="act"><a class="go-tool">打开工具</a></div>
+        <div class="heroart"><div class="tool-art dark">{ }</div></div>
       </div>
     </div>
-    <div class="guest-note">游客可自由浏览首页 · 点击资源内容或下载时，将提示登录 / 注册</div>
+    <div class="guest-note">游客可自由浏览首页与工具介绍 · 点击工具卡片时，将提示登录 / 注册 · 公益页面无需登录</div>
   </div>
 </section>
 
-<!-- ================= 云盘入口 ================= -->
+<!-- ================= 云盘入口（第三版：改为 123 云盘外链跳转，本站不再自建云盘） ================= -->
 <section class="cloud">
   <div class="wrap">
     <div class="sec-head">
       <h2>云盘入口。</h2>
-      <p>你的文件，随时取用。</p>
-      <a class="more">了解云盘</a>
+      <p>文件存储、下载记录全部由 123 云盘提供，本站只做聚合跳转入口。</p>
+      <a class="more ext-123" href="https://www.123pan.com/" target="_blank" rel="noopener noreferrer">了解云盘</a>
     </div>
     <div class="drives slim">
-      <div class="drive need-login" data-need="cloud">
+      <a class="drive ext-123" href="https://www.123pan.com/" target="_blank" rel="noopener noreferrer">
         <div class="ic" style="background:linear-gradient(160deg,#2997ff,#0a5bd3)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.2 4.9 4.9 0 0 1 17.5 18z"/></svg></div>
-        <span class="ext">需登录</span>
+        <span class="ext">跳转 123 云盘 ↗</span>
         <h3>个人云盘</h3>
-        <p>上传、整理、分享你的文件，正在准备中。</p>
-        <a class="go">进入</a>
-      </div>
-      <div class="drive need-login" data-need="downloads">
+        <p>前往 123 云盘上传、整理、分享你的文件。文件存储由 123 云盘提供，使用 123 云盘账号。</p>
+        <span class="go">前往 123 云盘</span>
+      </a>
+      <a class="drive ext-123" href="https://www.123pan.com/" target="_blank" rel="noopener noreferrer">
         <div class="ic" style="background:linear-gradient(160deg,#ff9f0a,#e0690b)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3v11l4-4 1.4 1.4L12 16.8l-5.4-5.4L8 10l4 4V3zM5 19h14v2H5z"/></svg></div>
-        <span class="ext">需登录</span>
+        <span class="ext">跳转 123 云盘 ↗</span>
         <h3>下载记录</h3>
-        <p>查看下载过的资源与链接，正在准备中。</p>
-        <a class="go">进入</a>
-      </div>
+        <p>前往 123 云盘查看你的下载记录。下载记录由 123 云盘提供并归属于 123 云盘账号体系。</p>
+        <span class="go">前往 123 云盘</span>
+      </a>
     </div>
-    <div class="cloud-panel" id="cloud-panel">
-      <b>个人云盘</b><br>
-      登录后，这里会显示你的账号状态；云盘文件与下载记录即将开放。
+    <!-- 第三版说明：云盘相关数据归 123 云盘账号体系，本站服务器不保存云盘文件与下载记录，本站只做聚合跳转入口。 -->
+    <div class="cloud-panel">
+      <b>关于云盘入口</b><br>
+      文件存储、下载记录全部由 123 云盘提供，本站只做聚合跳转入口。点击「了解云盘」「个人云盘」「下载记录」都会在新标签页打开 123 云盘官网（https://www.123pan.com/），无需在本站登录。
     </div>
-    <div class="note">个人云盘与下载记录即将开放 · 登录后按账号展示</div>
+    <div class="note">个人云盘与下载记录 · 均跳转至 123 云盘官网 · 本站仅作聚合跳转入口</div>
   </div>
 </section>
 
@@ -537,21 +708,8 @@
 
 <div id="view-sub" class="view subpage"></div>
 
-<!-- ================= 管理后台（管理员登录后可见） ================= -->
-<section class="admin-panel" id="admin-panel">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>管理后台。</h2>
-      <p>注册账号都在这里，可禁用或恢复。</p>
-    </div>
-    <div class="admin-list" id="admin-list"><div class="admin-empty">加载中…</div></div>
-  </div>
-</section>
-
-<div class="toast" id="toast"></div>
-
 <footer class="site-foot">
-  <div class="wrap"><span>个人聚合资源云站</span><span>公益轮播内容每日更新 · 天气由 IP 定位自动获取</span></div>
+  <div class="wrap"><span>个人聚合资源云站 · 第三版（个人中心 / 管理后台 / 趣味工具合集 / 123 云盘跳转）</span><span>公益轮播内容每日更新 · 天气由 IP 定位自动获取</span></div>
 </footer>
 
 <!-- ================= 登录弹窗 ================= -->
@@ -560,7 +718,7 @@
     <div class="close">×</div>
     <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.2 4.9 4.9 0 0 1 17.5 18z"/></svg></div>
     <h3>登录以继续</h3>
-    <div class="why">查看资源内容或下载需要先登录</div>
+    <div class="why">登录后可使用趣味工具、进入个人中心</div>
     <div class="tabs"><span class="on" data-tab="login">登录</span><span data-tab="reg">注册</span></div>
     <input class="field" id="f-account" type="text" placeholder="手机号 / 邮箱 / 用户名" autocomplete="username">
     <div class="reg-only"><input class="field" id="f-nick" type="text" placeholder="昵称" autocomplete="nickname"></div>
@@ -569,23 +727,1374 @@
     <button class="submit" type="button">登录</button>
     <div class="msg"></div>
     <div class="row"><a class="forgot">忘记密码？</a><a class="to-reg">还没有账号？立即注册 ›</a></div>
-    <div class="shared"><b>管理员与用户共用此登录入口</b><br>登录后由后台自动识别身份：普通用户进入个人中心，管理员进入管理后台，管控账号与内容。</div>
+    <div class="shared"><b>管理员与用户共用此登录入口</b><br>登录后由后台自动识别身份：普通用户可进入个人中心，管理员还可进入管理后台。</div>
   </div>
 </div>
 
 
-<script>window.__SITE_PAGES__ = {"pages": {"xunren": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 寻人启事<\/div>\n    <h1>让每一份寻找，都有回音。<\/h1>\n    <div class=\"lead\">发布寻人启事、关注失踪信息、提供线索。游客可直接访问，不需要登录。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：公安部网站 · 儿童失踪信息紧急发布平台（「团圆」）<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>寻人启事<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>权威信息发布与线索征集入口（官方）<\/li><li>本站仅做公益聚合展示，具体协查以公安机关发布为准<\/li><li>提交线索、参与活动时可能需要登录本站账号<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入本站每日寻人摘要；官方发布请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">公安部网站 · 儿童失踪信息紧急发布平台（「团圆」）<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "fanzha": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 反诈宣传<\/div>\n    <h1>不轻信，不转账。<\/h1>\n    <div class=\"lead\">反电信网络诈骗宣传与防骗指南。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 「全民反诈在行动」集中宣传月<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>反诈宣传<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>关注「全民反诈在行动」等官方宣传部署<\/li><li>陌生链接不点、验证码不给、转账前先核实<\/li><li>举报诈骗线索可通过官方渠道进行<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入本站反诈科普卡片；权威宣传请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 「全民反诈在行动」集中宣传月<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "kepu": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 公益科普<\/div>\n    <h1>懂一点常识，多一份安心。<\/h1>\n    <div class=\"lead\">健康、安全、环保等公益科普。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 全国科普日活动部署<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>公益科普<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>对接全国科普日等官方科普活动<\/li><li>本站展示科普摘要与入口<\/li><li>投稿科普内容时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可展示每日科普条目；官方活动请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 全国科普日活动部署<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "yingji": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 应急安全<\/div>\n    <h1>关键自救，守护平安。<\/h1>\n    <div class=\"lead\">防灾减灾与应急安全知识。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：应急管理部 · 防灾减灾自救知识手册<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>应急安全<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>自然灾害与事故灾害自救互救<\/li><li>应急避险、家庭应急物资清单<\/li><li>本站仅做公益信息聚合<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入应急科普卡片；权威手册请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">应急管理部 · 防灾减灾自救知识手册<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "dongwu": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 动物保护<\/div>\n    <h1>守护野生动植物。<\/h1>\n    <div class=\"lead\">野生动植物保护科普与倡议。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：国家林业和草原局 · 野生动植物保护<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>动物保护<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>了解国家野生动植物保护工作<\/li><li>拒绝非法交易与不当饲养<\/li><li>参与志愿活动时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入保护倡议；官方专栏请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">国家林业和草原局 · 野生动植物保护<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "zhuxue": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 助学助老<\/div>\n    <h1>助学暖心，助老护航。<\/h1>\n    <div class=\"lead\">学生资助与养老服务相关公益信息。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202408/content_6970559.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情 · 助学<\/a><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202501/content_6996775.htm\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"background:#1d1d1f\">了解详情 · 助老<\/a><div class=\"src\">来源：中国政府网 · 大学生资助政策解读；中国政府网 · 深化养老服务改革发展意见<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>助学助老<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>助学：了解国家学生资助政策<\/li><li>助老：关注养老服务改革与老年人福祉<\/li><li>本站仅做信息聚合，不替代官方办理渠道<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入助学助老活动摘要。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202408/content_6970559.htm\" target=\"_blank\" rel=\"noopener noreferrer\">官方链接 · 助学 ›<\/a><\/p><p style=\"margin-top:8px\"><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202501/content_6996775.htm\" target=\"_blank\" rel=\"noopener noreferrer\">官方链接 · 助老 ›<\/a><\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "huanbao": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 环保行动<\/div>\n    <h1>美丽中国，我是行动者。<\/h1>\n    <div class=\"lead\">生态文明与环保行动倡议。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202405/content_6955685.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 「美丽中国，我是行动者」<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>环保行动<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>参与「美丽中国，我是行动者」系列活动<\/li><li>践行绿色生活，减少污染<\/li><li>活动报名或投稿时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入环保行动日历；官方方案请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202405/content_6955685.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 「美丽中国，我是行动者」<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "xianxue": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 无偿献血<\/div>\n    <h1>献出热血，传递生命。<\/h1>\n    <div class=\"lead\">无偿献血科普与法规入口。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：北京市人民政府门户 · 《中华人民共和国献血法》<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>无偿献血<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>了解《中华人民共和国献血法》<\/li><li>在正规血站参加无偿献血<\/li><li>本站不收集献血个人信息<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入献血科普问答；法律法规请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">北京市人民政府门户 · 《中华人民共和国献血法》<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>"}, "about": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 关于<\/div>\n    <h1>关于本站。<\/h1>\n    <div class=\"lead\">个人聚合资源云站：公益轮播、资源推荐与云盘入口。<\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"about-card\">\n    <div class=\"panel\">\n      <span class=\"badge\">网站制作者信息<\/span>\n      <h2>制作者<\/h2>\n      <h3>姓名<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>简介<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>角色<\/h3>\n      <div class=\"ph\">站点维护者<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <span class=\"badge\">个人联系方式<\/span>\n      <h2>联系方式<\/h2>\n      <h3>电子邮箱<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>电话<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>其他<\/h3>\n      <div class=\"ph\">社交账号或其他暂未公开<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>"};</script>
+<script>window.__SITE_PAGES__ = {"pages": {"xunren": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 寻人启事<\/div>\n    <h1>让每一份寻找，都有回音。<\/h1>\n    <div class=\"lead\">发布寻人启事、关注失踪信息、提供线索。游客可直接访问，不需要登录。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：公安部网站 · 儿童失踪信息紧急发布平台（「团圆」）<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>寻人启事<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>权威信息发布与线索征集入口（官方）<\/li><li>本站仅做公益聚合展示，具体协查以公安机关发布为准<\/li><li>提交线索、参与活动时可能需要登录本站账号<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入本站每日寻人摘要；官方发布请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">公安部网站 · 儿童失踪信息紧急发布平台（「团圆」）<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "fanzha": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 反诈宣传<\/div>\n    <h1>不轻信，不转账。<\/h1>\n    <div class=\"lead\">反电信网络诈骗宣传与防骗指南。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 「全民反诈在行动」集中宣传月<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>反诈宣传<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>关注「全民反诈在行动」等官方宣传部署<\/li><li>陌生链接不点、验证码不给、转账前先核实<\/li><li>举报诈骗线索可通过官方渠道进行<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入本站反诈科普卡片；权威宣传请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 「全民反诈在行动」集中宣传月<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "kepu": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 公益科普<\/div>\n    <h1>懂一点常识，多一份安心。<\/h1>\n    <div class=\"lead\">健康、安全、环保等公益科普。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 全国科普日活动部署<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>公益科普<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>对接全国科普日等官方科普活动<\/li><li>本站展示科普摘要与入口<\/li><li>投稿科普内容时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可展示每日科普条目；官方活动请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 全国科普日活动部署<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "yingji": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 应急安全<\/div>\n    <h1>关键自救，守护平安。<\/h1>\n    <div class=\"lead\">防灾减灾与应急安全知识。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：应急管理部 · 防灾减灾自救知识手册<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>应急安全<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>自然灾害与事故灾害自救互救<\/li><li>应急避险、家庭应急物资清单<\/li><li>本站不做本地数据存储，内容由服务端发布<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入应急科普卡片；权威手册请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">应急管理部 · 防灾减灾自救知识手册<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "dongwu": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 动物保护<\/div>\n    <h1>守护野生动植物。<\/h1>\n    <div class=\"lead\">野生动植物保护科普与倡议。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：国家林业和草原局 · 野生动植物保护<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>动物保护<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>了解国家野生动植物保护工作<\/li><li>拒绝非法交易与不当饲养<\/li><li>参与志愿活动时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入保护倡议；官方专栏请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">国家林业和草原局 · 野生动植物保护<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "zhuxue": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 助学助老<\/div>\n    <h1>助学暖心，助老护航。<\/h1>\n    <div class=\"lead\">学生资助与养老服务相关公益信息。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202408/content_6970559.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情 · 助学<\/a><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202501/content_6996775.htm\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"background:#1d1d1f\">了解详情 · 助老<\/a><div class=\"src\">来源：中国政府网 · 大学生资助政策解读；中国政府网 · 深化养老服务改革发展意见<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>助学助老<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>助学：了解国家学生资助政策<\/li><li>助老：关注养老服务改革与老年人福祉<\/li><li>本站仅做信息聚合，不替代官方办理渠道<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入助学助老活动摘要。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202408/content_6970559.htm\" target=\"_blank\" rel=\"noopener noreferrer\">官方链接 · 助学 ›<\/a><\/p><p style=\"margin-top:8px\"><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202501/content_6996775.htm\" target=\"_blank\" rel=\"noopener noreferrer\">官方链接 · 助老 ›<\/a><\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "huanbao": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 环保行动<\/div>\n    <h1>美丽中国，我是行动者。<\/h1>\n    <div class=\"lead\">生态文明与环保行动倡议。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202405/content_6955685.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 「美丽中国，我是行动者」<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>环保行动<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>参与「美丽中国，我是行动者」系列活动<\/li><li>践行绿色生活，减少污染<\/li><li>活动报名或投稿时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入环保行动日历；官方方案请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202405/content_6955685.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 「美丽中国，我是行动者」<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "xianxue": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 无偿献血<\/div>\n    <h1>献出热血，传递生命。<\/h1>\n    <div class=\"lead\">无偿献血科普与法规入口。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：北京市人民政府门户 · 《中华人民共和国献血法》<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>无偿献血<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>了解《中华人民共和国献血法》<\/li><li>在正规血站参加无偿献血<\/li><li>本站不收集献血个人信息<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入献血科普问答；法律法规请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">北京市人民政府门户 · 《中华人民共和国献血法》<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>"}, "about": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 关于<\/div>\n    <h1>关于本站。<\/h1>\n    <div class=\"lead\">个人聚合资源云站：公益轮播、资源推荐与云盘入口。<\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"about-card\">\n    <div class=\"panel\">\n      <span class=\"badge\">网站制作者信息<\/span>\n      <h2>制作者<\/h2>\n      <h3>姓名<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>简介<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>角色<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <span class=\"badge\">个人联系方式<\/span>\n      <h2>联系方式<\/h2>\n      <h3>电子邮箱<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>电话<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>其他<\/h3>\n      <div class=\"ph\">社交账号或其他暂未公开<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>"};</script>
+<script>
+/* ===== 内嵌二维码生成库（离线可用，无外链依赖） =====
+ * QRCode for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT license: http://www.opensource.org/licenses/mit-license.php
+ * (via qrcode-terminal vendor bundle, Apache 2.0). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+ * ===================================================================== */
+var QRLib = (function(){
+var __m = {};
+/* ---- QRMode ---- */
+__m['QRMode'] = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+/* ---- QRErrorCorrectLevel ---- */
+__m['QRErrorCorrectLevel'] = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+/* ---- QRMaskPattern ---- */
+__m['QRMaskPattern'] = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+/* ---- QRMath ---- */
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+__m['QRMath'] = QRMath;
+
+/* ---- QRPolynomial ---- */
+var QRMath = __m['QRMath'];
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+__m['QRPolynomial'] = QRPolynomial;
+
+/* ---- QRBitBuffer ---- */
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+__m['QRBitBuffer'] = QRBitBuffer;
+
+/* ---- QR8bitByte ---- */
+var QRMode = __m['QRMode'];
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+__m['QR8bitByte'] = QR8bitByte;
+
+/* ---- QRRSBlock ---- */
+var QRErrorCorrectLevel = __m['QRErrorCorrectLevel'];
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+__m['QRRSBlock'] = QRRSBlock;
+
+/* ---- QRUtil ---- */
+var QRMode = __m['QRMode'];
+var QRPolynomial = __m['QRPolynomial'];
+var QRMath = __m['QRMath'];
+var QRMaskPattern = __m['QRMaskPattern'];
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+__m['QRUtil'] = QRUtil;
+
+/* ---- index ---- */
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = __m['QR8bitByte'];
+var QRUtil = __m['QRUtil'];
+var QRPolynomial = __m['QRPolynomial'];
+var QRRSBlock = __m['QRRSBlock'];
+var QRBitBuffer = __m['QRBitBuffer'];
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+__m['index'] = QRCode;
+
+return {QRCode: __m['index'], QRErrorCorrectLevel: __m['QRErrorCorrectLevel']};
+})();
+</script>
 <script>
 (function(){
   var body = document.body;
   var DATA = window.__SITE_PAGES__ || {pages:{}, about:''};
-  var me = null;
-  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
-  /* ---------- 轮播（与原版一致） ---------- */
-  var slides = Array.prototype.slice.call(document.querySelectorAll('.hero .slide'));
-  var dots = Array.prototype.slice.call(document.querySelectorAll('.dots .d'));
+  /* 登录状态：身份只由后端接口返回（/api/login、/api/register、/api/me），
+     前端不自行判定管理员；token 沿用 v2 的 cloudsite_token，老登录态可延续。 */
+  var AUTH = { loggedIn:false, role:'guest', nickname:'', account:'', avatar:null };
+  var pendingRoute = null; /* 游客被拦截时想去的页面，登录成功后跳转 */
+  var authChecked = false; /* /api/me 恢复登录态完成前，受限路由先等待 */
+  function token(){ try { return localStorage.getItem('cloudsite_token') || ''; } catch(e){ return ''; } }
+  function setToken(t){ try { t ? localStorage.setItem('cloudsite_token', t) : localStorage.removeItem('cloudsite_token'); } catch(e){} }
+  function api(path, opts){
+    opts = opts || {};
+    opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+    if(token()) opts.headers.Authorization = 'Bearer ' + token();
+    return fetch(path, opts).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if(!r.ok) throw new Error(j.error || '请求失败，稍后再试');
+        return j;
+      });
+    });
+  }
+  function setAuth(j){
+    AUTH = { loggedIn:true, role:j.role || 'user', nickname:j.name || j.account || '', account:j.account || '', avatar:null };
+    applyAuthUI();
+  }
+
+  function isLogged(){ return AUTH.loggedIn; }
+  function isAdmin(){ return AUTH.loggedIn && AUTH.role === 'admin'; }
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  var AVATAR_SVG_DARK = '<svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="5" fill="rgba(255,255,255,.85)"/><path d="M5.5 27c1.2-5.2 5-7.6 9.5-7.6s8.3 2.4 9.5 7.6z" fill="rgba(255,255,255,.85)"/></svg>';
+  var AVATAR_SVG_LIGHT = '<svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="5" fill="#86868b"/><path d="M5.5 27c1.2-5.2 5-7.6 9.5-7.6s8.3 2.4 9.5 7.6z" fill="#86868b"/></svg>';
+
+  /* 根据登录身份刷新导航栏、用户角标、工具卡片锁标记 */
+  function applyAuthUI(){
+    body.classList.toggle('logged-in', AUTH.loggedIn);
+    body.classList.toggle('is-admin', isAdmin());
+    body.classList.toggle('is-user', AUTH.loggedIn && AUTH.role === 'user');
+    var label = AUTH.loggedIn ? (AUTH.nickname || '用户') : '游客';
+    document.querySelectorAll('.user, .user-light').forEach(function(u){
+      var light = u.classList.contains('user-light');
+      var nameEl = u.querySelector('.name');
+      if(nameEl) nameEl.textContent = label;
+      var lg = u.querySelector('.login');
+      if(lg){ lg.textContent = AUTH.loggedIn ? '退出' : '登录 / 注册'; lg.classList.toggle('logout', AUTH.loggedIn); }
+      var av = u.querySelector('.avatar');
+      if(av){
+        if(AUTH.loggedIn && AUTH.avatar) av.innerHTML = '<img src="' + AUTH.avatar + '" alt="头像">';
+        else av.innerHTML = light ? AVATAR_SVG_LIGHT : AVATAR_SVG_DARK;
+      }
+      u.title = AUTH.loggedIn ? (isAdmin() ? '管理员' : '普通用户') + '：' + label : '';
+    });
+    document.querySelectorAll('.tool-card .lock-t').forEach(function(t){ t.textContent = AUTH.loggedIn ? '可使用' : '登录后使用'; });
+  }
+
+  function logout(){
+    api('/api/logout', {method:'POST'}).catch(function(){});
+    setToken('');
+    AUTH = { loggedIn:false, role:'guest', nickname:'', account:'', avatar:null };
+    pendingRoute = null;
+    applyAuthUI();
+    var h = route();
+    if(h === '/profile' || h === '/admin' || h.indexOf('/tools/') === 0) location.hash = '#/';
+    else renderRoute();
+  }
+
+  /* ---------- 公益轮播：每次刷新从 8 个公益主题中随机抽取 3 个 ---------- */
+  var THEMES = [
+    {key:'xunren',  name:'寻人启事', dot:'寻人'},
+    {key:'fanzha',  name:'反诈宣传', dot:'反诈'},
+    {key:'kepu',    name:'公益科普', dot:'公益科普'},
+    {key:'yingji',  name:'应急安全', dot:'应急安全'},
+    {key:'dongwu',  name:'动物保护', dot:'动物保护'},
+    {key:'zhuxue',  name:'助学助老', dot:'助学助老'},
+    {key:'huanbao', name:'环保行动', dot:'环保行动'},
+    {key:'xianxue', name:'无偿献血', dot:'无偿献血'}
+  ];
+  var heroEl = document.querySelector('.hero');
+  var dotsBox = document.querySelector('.dots');
+  var allSlides = Array.prototype.slice.call(heroEl.querySelectorAll('.slide'));
+  function shuffle(a){
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  var picked = shuffle(THEMES.slice()).slice(0, 3);
+  var slides = picked.map(function(th){
+    return allSlides.filter(function(s){ return s.getAttribute('data-theme') === th.key; })[0];
+  });
+  /* 未被抽中的幻灯片从页面移除；抽中的 3 张按随机顺序排在最前 */
+  allSlides.forEach(function(s){ if(slides.indexOf(s) < 0) s.parentNode.removeChild(s); });
+  slides.forEach(function(s){ s.classList.remove('active'); heroEl.insertBefore(s, heroEl.querySelector('.topbar')); });
+  /* 底部小圆点：数量仍为 3 个，文字换成抽中的主题（样式不变） */
+  dotsBox.innerHTML = picked.map(function(th, i){
+    return '<div class="d' + (i === 0 ? ' on' : '') + '" data-slide="' + i + '" data-theme="' + th.key + '"><i></i>' + th.dot + '</div>';
+  }).join('');
+  window.__carouselPicked = picked.map(function(th){ return th.name; }); /* 便于核验本次抽到的主题 */
+
+  var dots = Array.prototype.slice.call(dotsBox.querySelectorAll('.d'));
   var bar = document.querySelector('.progress span');
   var DUR = 7000, cur = 0, timer = null;
   function restartBar(){
@@ -619,42 +2128,83 @@
   }
   function isHome(){ var r = route(); return r === '/' || r === ''; }
 
+  /* 子页面顶部导航：按身份显示 个人中心 / 管理后台 */
   function subTopbar(active){
     return '<div class="sub-top"><div class="inner">'
       + '<div class="brand" data-route="/"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.2 4.9 4.9 0 0 1 17.5 18z"/></svg>云站</div>'
       + '<div class="nav-light">'
       + '<a class="item' + (active==='home'?' on':'') + '" data-route="/">首页</a>'
-      + '<a class="item" data-go-dd="ziyuan">资源</a>'
+      + '<a class="item' + (active==='tools'?' on':'') + '" data-go-dd="ziyuan">资源</a>'
       + '<a class="item' + (active==='gongyi'?' on':'') + '" data-go-dd="gongyi">公益</a>'
       + '<a class="item" data-go-dd="yunpan">云盘</a>'
       + '<a class="item' + (active==='about'?' on':'') + '" data-route="/about">关于</a>'
+      + '<a class="item auth-only' + (active==='profile'?' on':'') + '" data-route="/profile">个人中心</a>'
+      + '<a class="item admin-only' + (active==='admin'?' on':'') + '" data-route="/admin">管理后台</a>'
       + '</div>'
-      + '<div class="user-light user-open"><div class="avatar"><svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="5" fill="#86868b"/><path d="M5.5 27c1.2-5.2 5-7.6 9.5-7.6s8.3 2.4 9.5 7.6z" fill="#86868b"/></svg></div><span class="name">' + esc(me ? (me.name || me.account) : '游客') + '</span><span class="login">' + (me ? (me.role === 'admin' ? '管理后台' : '退出登录') : '登录 / 注册') + '</span><span class="logout' + (me && me.role === 'admin' ? ' show' : '') + '">退出</span></div>'
+      + '<div class="user-light user-open"><div class="avatar">' + AVATAR_SVG_LIGHT + '</div><span class="name">游客</span><span class="login">登录 / 注册</span></div>'
       + '</div></div>';
+  }
+
+  function showHome(){
+    body.classList.remove('page'); body.classList.add('home');
+    viewHome.classList.add('active'); viewSub.classList.remove('active'); viewSub.innerHTML = '';
+    play();
+  }
+  function showSub(active, html){
+    stop();
+    body.classList.add('page'); body.classList.remove('home');
+    viewHome.classList.remove('active'); viewSub.classList.add('active');
+    viewSub.innerHTML = subTopbar(active) + html;
+    applyAuthUI();
+    window.scrollTo(0,0);
+  }
+  /* 权限拦截：先回到首页，再弹登录框；记录目标，登录成功后继续前往 */
+  function gateToLogin(target, reason){
+    pendingRoute = target;
+    if(location.hash !== '#/' && location.hash !== '') history.replaceState(null, '', '#/');
+    showHome();
+    openLogin(reason);
   }
 
   function renderRoute(){
     var h = route();
+    if(!authChecked && token() && (h === '/profile' || h === '/admin' || h.indexOf('/tools/') === 0)) return;
     closeDD();
-    if(isHome()){
-      body.classList.remove('page'); body.classList.add('home');
-      viewHome.classList.add('active'); viewSub.classList.remove('active'); viewSub.innerHTML = '';
-      play();
+    closeLogin(); /* 切换路由时关闭上一次拦截留下的登录弹窗；受限页面会在下方重新打开 */
+    if(isHome()){ showHome(); return; }
+    if(h === '/about'){
+      showSub('about', aboutShell());
+      loadAbout();
       return;
     }
-    stop();
-    body.classList.add('page'); body.classList.remove('home');
-    viewHome.classList.remove('active'); viewSub.classList.add('active');
-    if(h === '/about'){
-      viewSub.innerHTML = subTopbar('about') + DATA.about;
-    } else if(h.indexOf('/gongyi/') === 0){
+    if(h.indexOf('/gongyi/') === 0){
       var key = h.split('/')[2];
       if(!DATA.pages[key]){ location.hash = '#/'; return; }
-      viewSub.innerHTML = subTopbar('gongyi') + DATA.pages[key];
-    } else {
-      location.hash = '#/'; return;
+      showSub('gongyi', DATA.pages[key]); /* 公益独立子页面：游客免登录 */
+      return;
     }
-    window.scrollTo(0,0);
+    if(h === '/profile'){
+      if(!isLogged()){ gateToLogin('/profile', '进入个人中心需要先登录'); return; }
+      showSub('profile', profilePage());
+      bindProfile();
+      return;
+    }
+    if(h === '/admin'){
+      if(!isLogged()){ gateToLogin('/admin', '进入管理后台需要先以管理员身份登录'); return; }
+      if(!isAdmin()){ location.hash = '#/'; return; } /* 普通用户不可见管理后台 */
+      showSub('admin', adminPage());
+      bindAdmin();
+      return;
+    }
+    if(h.indexOf('/tools/') === 0){
+      var tk = h.split('/')[2];
+      if(!TOOLS[tk]){ location.hash = '#/'; return; }
+      if(!isLogged()){ gateToLogin(h, '使用「' + TOOLS[tk].name + '」需要先登录'); return; }
+      showSub('tools', toolPage(tk));
+      TOOLS[tk].bind(viewSub);
+      return;
+    }
+    location.hash = '#/';
   }
   window.addEventListener('hashchange', renderRoute);
 
@@ -664,14 +2214,15 @@
   var grid = dd.querySelector('.dd-grid');
   var foot = dd.querySelector('.dd-foot');
   var menus = {
+    /* 资源下拉：旧资源分类已删除，替换为【趣味工具合集】 */
     ziyuan: {
       cols: [
-        ['资源分类', [{t:'文档资料', need:'res'},{t:'软件工具', need:'res'},{t:'影音素材', need:'res'},{t:'设计模板', need:'res'}], ''],
-        ['&nbsp;', [{t:'学习课程', need:'res'},{t:'音乐音频', need:'res'},{t:'电子书', need:'res'},{t:'壁纸图集', need:'res'}], ''],
-        ['热门专题', [{t:'本周精选', need:'res'},{t:'最新上传', need:'res'},{t:'下载排行', need:'res'},{t:'免费资源', need:'res'},{t:'合集打包', need:'res'}], ' small'],
-        ['快捷入口', [{t:'下载记录', need:'downloads'},{t:'个人云盘', need:'cloud'},{t:'提交资源', need:'res'}], ' small']
+        ['趣味工具合集', [{t:'时间日期计算器', tool:'date'},{t:'颜色取色器', tool:'color'},{t:'文本处理', tool:'text'}], ''],
+        ['&nbsp;', [{t:'二维码生成器', tool:'qrcode'},{t:'简易单位换算', tool:'unit'},{t:'JSON格式化工具', tool:'json'}], ''],
+        ['工具说明', [{t:'大小写 · 去空格 · 字符统计', tool:'text'},{t:'日期差 · 日期推算', tool:'date'},{t:'HEX · RGB · HSL', tool:'color'}], ' small'],
+        ['更多', [{t:'长度 · 重量 · 温度换算', tool:'unit'},{t:'格式化 · 压缩 · 校验', tool:'json'},{t:'文字 / 链接生成二维码', tool:'qrcode'}], ' small']
       ],
-      foot: '游客可浏览分类；打开资源详情或下载时需要登录。'
+      foot: '游客可浏览工具介绍；点击工具需要登录，登录后即可使用。'
     },
     gongyi: {
       cols: [
@@ -693,25 +2244,28 @@
       ],
       foot: '公益主题页游客可直接访问，不需要登录；提交线索或参与活动时需要登录。'
     },
+    /* 云盘下拉：全部跳转 123 云盘官网（新标签页），不再需要本站登录 */
     yunpan: {
       cols: [
-        ['云盘入口', [{t:'个人云盘', need:'cloud'},{t:'下载记录', need:'downloads'}], ''],
-        ['数据说明', [{t:'文件由后端存储', need:'cloud'},{t:'记录绑定账号', need:'downloads'}], ''],
+        ['云盘入口', [{t:'个人云盘', ext:'https://www.123pan.com/'},{t:'下载记录', ext:'https://www.123pan.com/'}], ''],
+        ['跳转说明', [{t:'前往 123 云盘官网', ext:'https://www.123pan.com/'},{t:'本站仅作聚合跳转', ext:'https://www.123pan.com/'}], ''],
         ['账户', [
-          {t:'个人中心', need:'login', reason:'进入个人中心需要先登录'},
-          {t:'账号安全', need:'login', reason:'账号安全需要先登录'},
-          {t:'帮助中心', need:'login', reason:'帮助中心需要先登录'}
+          {t:'个人中心', route:'/profile', auth:true},
+          {t:'账号安全', route:'/profile', auth:true},
+          {t:'帮助中心', route:'/about'}
         ], ' small'],
         ['&nbsp;', [], ' small']
       ],
-      foot: '个人云盘与下载记录即将开放，登录后按账号展示。'
+      foot: '文件存储、下载记录全部由 123 云盘提供，本站只做聚合跳转入口；点击后在新标签页打开 123 云盘官网。'
     }
   };
   function render(key){
     var m = menus[key] || menus.ziyuan;
     grid.innerHTML = m.cols.map(function(c){
       return '<div class="dd-col' + c[2] + '"><h4>' + c[0] + '</h4>' + c[1].map(function(it){
-        if(it.route) return '<a href="#' + it.route + '" data-route="' + it.route + '">' + it.t + '</a>';
+        if(it.route) return '<a href="#' + it.route + '" data-route="' + it.route + '"' + (it.auth ? ' data-auth="1"' : '') + '>' + it.t + '</a>';
+        if(it.tool) return '<a href="#/tools/' + it.tool + '" data-tool="' + it.tool + '">' + it.t + '</a>';
+        if(it.ext) return '<a class="ext-link" href="' + it.ext + '" target="_blank" rel="noopener noreferrer">' + it.t + '</a>';
         if(it.need) return '<a href="#" data-need="' + it.need + '"' + (it.reason ? (' data-reason="' + it.reason + '"') : '') + '>' + it.t + '</a>';
         return '<a>' + it.t + '</a>';
       }).join('') + '</div>';
@@ -761,7 +2315,7 @@
   }
   function openLogin(reason){
     closeDD();
-    why.textContent = reason || '查看资源内容或下载需要先登录';
+    why.textContent = reason || '登录后可使用趣味工具、进入个人中心';
     setTab('login');
     body.classList.add('login');
     setTimeout(function(){ var a = document.getElementById('f-account'); if(a) a.focus({preventScroll:true}); }, 300);
@@ -769,9 +2323,9 @@
   function closeLogin(){ body.classList.remove('login'); }
   tabs.forEach(function(s){ s.addEventListener('click', function(){ setTab(s.getAttribute('data-tab')); }); });
   modal.querySelector('.to-reg').addEventListener('click', function(e){ e.preventDefault(); setTab(modal.classList.contains('reg') ? 'login' : 'reg'); });
-  modal.querySelector('.close').addEventListener('click', closeLogin);
+  modal.querySelector('.close').addEventListener('click', function(){ pendingRoute = null; closeLogin(); });
   var bg = document.querySelector('.modal-bg');
-  bg.addEventListener('click', function(e){ if(e.target === bg) closeLogin(); });
+  bg.addEventListener('click', function(e){ if(e.target === bg){ pendingRoute = null; closeLogin(); } });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeLogin(); closeDD(); } });
   var toggle = modal.querySelector('.toggle');
   toggle.addEventListener('click', function(){
@@ -780,85 +2334,39 @@
     pw.type = showPw ? 'text' : 'password';
     toggle.textContent = showPw ? '隐藏' : '显示';
   });
-  /* ---------- 登录 / 注册：接后端接口（沿用线上版逻辑） ---------- */
-  var toastEl = document.getElementById('toast'), toastT = null;
-  function toast(text){
-    toastEl.textContent = text; toastEl.classList.add('show');
-    clearTimeout(toastT); toastT = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
-  }
-  function token(){ try { return localStorage.getItem('cloudsite_token') || ''; } catch(e){ return ''; } }
-  function setToken(t){ try { t ? localStorage.setItem('cloudsite_token', t) : localStorage.removeItem('cloudsite_token'); } catch(e){} }
-  function api(path, opts){
-    opts = opts || {};
-    opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
-    if(token()) opts.headers.Authorization = 'Bearer ' + token();
-    return fetch(path, opts).then(function(r){
-      return r.json().catch(function(){ return {}; }).then(function(j){
-        if(!r.ok) throw new Error(j.error || '请求失败，稍后再试');
-        return j;
-      });
-    });
-  }
-  function renderUser(){
-    document.querySelectorAll('.user, .user-light').forEach(function(box){
-      var nameEl = box.querySelector('.name');
-      var loginEl = box.querySelector('.login');
-      var logoutEl = box.querySelector('.logout');
-      if(nameEl) nameEl.textContent = me ? (me.name || me.account) : '游客';
-      if(loginEl) loginEl.textContent = me ? (me.role === 'admin' ? '管理后台' : '退出登录') : '登录 / 注册';
-      if(logoutEl) logoutEl.classList.toggle('show', !!(me && me.role === 'admin'));
-    });
-    var panel = document.getElementById('cloud-panel');
-    if(panel){
-      panel.innerHTML = me
-        ? '<b>' + esc(me.name || me.account) + '，你好</b><br>你已登录本站。云盘文件与下载记录即将开放，开放后会按你的账号展示。'
-        : '<b>个人云盘</b><br>登录后，这里会显示你的账号状态；云盘文件与下载记录即将开放。';
-    }
-    document.getElementById('admin-panel').classList.toggle('show', !!(me && me.role === 'admin'));
-    if(me && me.role === 'admin') loadAdminUsers();
-  }
-  function loadAdminUsers(){
-    var box = document.getElementById('admin-list');
-    api('/api/admin/users').then(function(list){
-      if(!list.length){ box.innerHTML = '<div class="admin-empty">还没有注册用户</div>'; return; }
-      box.innerHTML = list.map(function(u){
-        return '<div class="admin-row"><div class="who"><b>' + esc(u.name) + '</b><span>' + esc(u.account) + '</span></div>' +
-          '<span class="st">' + (u.banned ? '已禁用' : '正常') + '</span>' +
-          '<button data-ban="' + esc(u.account) + '">' + (u.banned ? '恢复' : '禁用') + '</button></div>';
-      }).join('');
-    }).catch(function(e){ box.innerHTML = '<div class="admin-empty">' + esc(e.message) + '</div>'; });
-  }
-  document.getElementById('admin-list').addEventListener('click', function(e){
-    var btn = e.target.closest('[data-ban]'); if(!btn) return;
-    btn.disabled = true;
-    api('/api/admin/ban', {method:'POST', body: JSON.stringify({account: btn.getAttribute('data-ban')})})
-      .then(function(){ toast('已更新'); loadAdminUsers(); })
-      .catch(function(err){ toast(err.message); btn.disabled = false; });
-  });
-  function showMsg(text){ msg.textContent = text; msg.classList.add('show'); }
+  function showMsg(t){ msg.textContent = t; msg.classList.add('show'); }
+
   modal.querySelector('.submit').addEventListener('click', function(){
     var reg = modal.classList.contains('reg');
     var account = document.getElementById('f-account').value.trim();
-    var pass = document.getElementById('f-pw').value;
-    if(!account || !pass){ showMsg('账号和密码都要填'); return; }
-    var payload = {account: account, pass: pass};
+    var pw = document.getElementById('f-pw').value;
+    if(!account){ showMsg('请输入账号'); return; }
+    if(!pw){ showMsg('请输入密码'); return; }
+    var payload = {account: account, pass: pw};
     if(reg){
+      var pw2 = document.getElementById('f-pw2').value;
+      if(pw.length < 6){ showMsg('密码至少 6 位'); return; }
+      if(pw !== pw2){ showMsg('两次输入的密码不一致'); return; }
       payload.nick = document.getElementById('f-nick').value.trim();
-      payload.pass2 = document.getElementById('f-pw2').value;
-      if(pass.length < 6){ showMsg('密码至少 6 位'); return; }
-      if(payload.pass2 !== pass){ showMsg('两次密码不一致'); return; }
+      payload.pass2 = pw2;
     }
     var btn = modal.querySelector('.submit');
     btn.disabled = true; btn.textContent = reg ? '注册中…' : '登录中…';
     api(reg ? '/api/register' : '/api/login', {method:'POST', body: JSON.stringify(payload)})
       .then(function(j){
         setToken(j.token);
-        me = {account: j.account, name: j.name, role: j.role};
-        renderUser(); closeLogin();
-        toast(j.role === 'admin' ? '管理员登录成功' : (reg ? '注册成功，已登录' : '登录成功'));
-        if(j.role === 'admin'){
-          if(!isHome()) location.hash = '#/';
-          setTimeout(function(){ document.getElementById('admin-panel').scrollIntoView({behavior:'smooth'}); }, 80);
+        authChecked = true;
+        setAuth(j);
+        closeLogin();
+        ['f-account','f-pw','f-pw2','f-nick'].forEach(function(id){ var el = document.getElementById(id); if(el) el.value = ''; });
+        var go = pendingRoute; pendingRoute = null;
+        if(go === '/admin' && !isAdmin()) go = null;
+        if(go){
+          if(location.hash === '#' + go) renderRoute(); else location.hash = '#' + go;
+        } else if(isAdmin() && isHome()){
+          location.hash = '#/admin';
+        } else {
+          renderRoute();
         }
       })
       .catch(function(e){ showMsg(e.message); })
@@ -868,94 +2376,50 @@
     var el = document.getElementById(id);
     if(el) el.addEventListener('keydown', function(e){ if(e.key === 'Enter') modal.querySelector('.submit').click(); });
   });
-  modal.querySelector('.forgot').addEventListener('click', function(e){
-    e.preventDefault(); showMsg('忘记密码请联系管理员重置');
-  });
-  function doLogout(){
-    api('/api/logout', {method:'POST'}).catch(function(){});
-    setToken(''); me = null; renderUser(); toast('已退出登录');
-  }
-  function handleUserClick(e){
-    if(e && e.target.closest('.logout')){ doLogout(); return; }
-    if(!me){ openLogin(); return; }
-    if(me.role === 'admin'){
-      if(!isHome()) location.hash = '#/';
-      setTimeout(function(){
-        document.getElementById('admin-panel').scrollIntoView({behavior:'smooth'});
-        loadAdminUsers();
-      }, 80);
-      return;
-    }
-    doLogout();
-  }
-  /* 恢复登录状态 */
-  if(token()){
-    api('/api/me').then(function(j){
-      if(j && !j.guest){ me = j; renderUser(); } else setToken('');
-    }).catch(function(){});
-  }
-  /* 天气：只请求本站接口，服务端按 IP 定位 */
-  fetch('/api/weather').then(function(r){ return r.json(); }).then(function(w){
-    if(!w) return;
-    var t = document.querySelector('.weather .temp');
-    var loc = document.querySelector('.weather .loc');
-    var cond = document.querySelector('.weather .cond');
-    if(t && w.temp !== undefined) t.textContent = w.temp + '°';
-    if(loc && w.city) loc.textContent = w.city;
-    if(cond && w.desc) cond.childNodes[cond.childNodes.length - 1].textContent =
-      ' ' + w.desc + (w.low != null && w.high != null ? ' · ' + w.low + '° / ' + w.high + '°' : '');
-  }).catch(function(){});
+  var forgotEl = modal.querySelector('.forgot');
+  if(forgotEl) forgotEl.addEventListener('click', function(e){ e.preventDefault(); showMsg('忘记密码请联系管理员重置'); });
 
   function needLoginFor(kind, reason){
-    if(me){
-      if(kind === 'cloud') toast('已登录，个人云盘即将开放');
-      else if(kind === 'downloads') toast('已登录，下载记录即将开放');
-      else toast('已登录，内容即将开放');
-      return;
-    }
+    if(isLogged()) return;
     if(reason){ openLogin(reason); return; }
-    if(kind === 'cloud') openLogin('进入个人云盘需要先登录');
-    else if(kind === 'downloads') openLogin('查看下载记录需要先登录');
-    else if(kind === 'res') openLogin('查看资源内容或下载需要先登录');
-    else openLogin();
+    openLogin();
   }
 
-  document.querySelector('.user').addEventListener('click', handleUserClick);
+  /* 右上角用户角标：游客 → 登录弹窗；已登录 → 进入个人中心；点「退出」→ 退出登录 */
+  function onUserClick(e){
+    if(!AUTH.loggedIn){ openLogin(); return; }
+    if(e.target.closest('.logout')){ logout(); return; }
+    location.hash = '#/profile';
+  }
+  document.querySelector('.user').addEventListener('click', onUserClick);
 
-  document.querySelectorAll('.recommend .card').forEach(function(card){
-    card.addEventListener('click', function(e){
-      if(e.target.closest('a.ext-link')) return;
-      var t = e.target.closest('a');
-      var isDl = t && t.classList.contains('dl');
-      if(me){ toast(isDl ? '已登录，下载即将开放' : '已登录，资源内容即将开放'); return; }
-      openLogin(isDl ? '下载资源需要先登录' : '查看资源内容或下载需要先登录');
-    });
-  });
-  document.querySelectorAll('.recommend .more').forEach(function(a){
-    a.addEventListener('click', function(e){ e.preventDefault(); if(me){ toast('已登录，全部资源即将开放'); return; } openLogin('浏览全部资源需要先登录'); });
-  });
-
-  document.querySelectorAll('.cloud .drive, .cloud .more').forEach(function(el){
-    el.addEventListener('click', function(e){
-      e.preventDefault();
-      needLoginFor(el.getAttribute('data-need') || 'cloud');
-    });
+  /* 趣味工具卡片：游客点击弹登录；登录后进入对应工具页 */
+  function openTool(k){
+    if(!TOOLS[k]) return;
+    if(!isLogged()){ pendingRoute = '/tools/' + k; openLogin('使用「' + TOOLS[k].name + '」需要先登录'); return; }
+    location.hash = '#/tools/' + k;
+  }
+  document.querySelectorAll('.recommend .tool-card').forEach(function(card){
+    card.addEventListener('click', function(){ openTool(card.getAttribute('data-tool')); });
   });
 
   dd.addEventListener('click', function(e){
     var a = e.target.closest('a'); if(!a) return;
+    if(a.classList.contains('ext-link')){ closeDD(); return; } /* 123 云盘外链：新标签页打开 */
+    var tool = a.getAttribute('data-tool');
+    if(tool){ e.preventDefault(); closeDD(); openTool(tool); return; }
     var r = a.getAttribute('data-route');
-    if(r){ closeDD(); return; } /* hash link, guest ok for charity */
+    if(r){
+      if(a.getAttribute('data-auth') && !isLogged()){ e.preventDefault(); closeDD(); pendingRoute = r; openLogin('进入个人中心需要先登录'); return; }
+      closeDD(); return; /* hash link */
+    }
     var need = a.getAttribute('data-need');
     if(need){
       e.preventDefault();
       needLoginFor(need, a.getAttribute('data-reason'));
       return;
     }
-    if(current === 'gongyi'){ closeDD(); return; }
     e.preventDefault();
-    if(me){ toast('已登录，内容即将开放'); closeDD(); return; }
-    openLogin(current === 'yunpan' ? '进入云盘需要先登录' : '查看资源内容或下载需要先登录');
   });
 
   document.querySelectorAll('.home-link').forEach(function(a){
@@ -966,10 +2430,10 @@
   });
 
   document.addEventListener('click', function(e){
-    if(e.target.closest('a.ext-link') || (e.target.closest('a.ext') && e.target.closest('a.ext').target === '_blank')) return;
+    if(e.target.closest('a.ext-link') || e.target.closest('a.ext-123') || (e.target.closest('a.ext') && e.target.closest('a.ext').target === '_blank')) return;
 
     var userOpen = e.target.closest('.user-open');
-    if(userOpen){ handleUserClick(e); return; }
+    if(userOpen){ onUserClick(e); return; }
 
     var goDd = e.target.closest('[data-go-dd]');
     if(goDd){
@@ -998,7 +2462,608 @@
     }
   });
 
+  /* =====================================================================
+   * 【1】个人用户中心 #/profile
+   * 前端仅做界面；提交时请求后端接口；不本地存储任何账号数据。
+   * ===================================================================== */
+  function profilePage(){
+    var roleText = isAdmin() ? '管理员' : '普通用户';
+    return '<section class="page-hero"><div class="wrap">'
+      + '<div class="crumb"><a data-route="/">首页</a> · 个人中心</div>'
+      + '<h1>个人中心。</h1>'
+      + '<div class="lead">修改昵称、密码与头像。资料由后端接口保存，前端不在浏览器本地存储账号数据。</div>'
+      + '</div></section>'
+      + '<section class="page-body"><div class="wrap"><div class="pg-grid">'
+      + '<div class="panel side-card">'
+      +   '<div class="big-avatar" id="pf-avatar-big">' + (AUTH.avatar ? '<img src="' + AUTH.avatar + '" alt="头像">' : '<svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="5" fill="#86868b"/><path d="M5.5 27c1.2-5.2 5-7.6 9.5-7.6s8.3 2.4 9.5 7.6z" fill="#86868b"/></svg>') + '</div>'
+      +   '<div class="nick" id="pf-nick-show">' + esc(AUTH.nickname) + '</div>'
+      +   '<div class="role">当前身份：' + roleText + (AUTH.account ? ' · ' + esc(AUTH.account) : '') + '</div>'
+      +   '<div class="btn-row" style="justify-content:center;margin-top:18px"><button class="btn-s" type="button" id="pf-logout">退出登录</button></div>'
+      + '</div>'
+      + '<div class="stack">'
+      +   '<div class="panel"><h2>修改昵称</h2><div class="sub-title">昵称即对外显示的名称</div>'
+      +     '<form id="form-nick" autocomplete="off"><div class="form-row"><label for="pf-nick">新昵称</label><input type="text" id="pf-nick" maxlength="20" placeholder="请输入新的显示名称" value="' + esc(AUTH.nickname) + '"></div>'
+      +     '<div class="btn-row"><button class="btn-p" type="submit">保存昵称</button></div><div class="fmsg" id="msg-nick"></div></form></div>'
+      +   '<div class="panel"><h2>修改密码</h2><div class="sub-title">' + (isAdmin() ? '管理员密码不在此修改，请在 Altare 环境变量 ADMIN_PASSWORD 中修改' : '需输入旧密码；新密码需输入两次进行双重校验') + '</div>'
+      +     '<form id="form-pw" autocomplete="off">'
+      +     '<div class="form-row"><label for="pf-old">旧密码</label><input type="password" id="pf-old" autocomplete="current-password" placeholder="请输入旧密码"></div>'
+      +     '<div class="form-row"><label for="pf-new">新密码</label><input type="password" id="pf-new" autocomplete="new-password" placeholder="请输入新密码（至少 6 位）"></div>'
+      +     '<div class="form-row"><label for="pf-new2">确认新密码</label><input type="password" id="pf-new2" autocomplete="new-password" placeholder="请再次输入新密码"></div>'
+      +     '<div class="btn-row"><button class="btn-p" type="submit">修改密码</button></div><div class="fmsg" id="msg-pw"></div></form></div>'
+      +   '<div class="panel"><h2>修改头像</h2><div class="sub-title">头像上传即将开放</div>'
+      +     '<form id="form-avatar"><div class="form-row"><label for="pf-file">选择图片</label><input type="file" id="pf-file" accept="image/*"></div>'
+      +     '<div class="btn-row"><button class="btn-p" type="submit">上传头像</button></div><div class="fmsg" id="msg-avatar"></div>'
+      +     '<div class="hint">选择图片可预览效果；头像上传即将开放，暂未保存。</div></form></div>'
+      + '</div>'
+      + '</div></div></section>';
+  }
+  function setMsg(id, text, ok){
+    var el = document.getElementById(id); if(!el) return;
+    el.textContent = text; el.classList.add('show'); el.classList.toggle('ok', !!ok);
+  }
+  function bindProfile(){
+    var pendingAvatar = null; /* 本次选择的头像（内存中的预览数据） */
+    document.getElementById('pf-logout').addEventListener('click', logout);
+
+    document.getElementById('form-nick').addEventListener('submit', function(e){
+      e.preventDefault();
+      var v = document.getElementById('pf-nick').value.trim();
+      if(!v){ setMsg('msg-nick', '昵称不能为空'); return; }
+      api('/api/profile', {method:'POST', body: JSON.stringify({nick: v})})
+        .then(function(j){
+          AUTH.nickname = j.name || v;
+          applyAuthUI();
+          var sh = document.getElementById('pf-nick-show'); if(sh) sh.textContent = AUTH.nickname;
+          setMsg('msg-nick', '昵称已保存', true);
+        })
+        .catch(function(err){ setMsg('msg-nick', err.message); });
+    });
+
+    document.getElementById('form-pw').addEventListener('submit', function(e){
+      e.preventDefault();
+      var oldPw = document.getElementById('pf-old').value;
+      var n1 = document.getElementById('pf-new').value;
+      var n2 = document.getElementById('pf-new2').value;
+      if(!oldPw){ setMsg('msg-pw', '请输入旧密码'); return; }
+      if(!n1){ setMsg('msg-pw', '请输入新密码'); return; }
+      if(n1.length < 6){ setMsg('msg-pw', '新密码至少 6 位'); return; }
+      if(!n2){ setMsg('msg-pw', '请再次输入新密码'); return; }
+      if(n1 !== n2){ setMsg('msg-pw', '两次输入的新密码不一致'); return; }
+      if(n1 === oldPw){ setMsg('msg-pw', '新密码不能与旧密码相同'); return; }
+      api('/api/password', {method:'POST', body: JSON.stringify({oldPass: oldPw, newPass: n1, newPass2: n2})})
+        .then(function(){
+          ['pf-old','pf-new','pf-new2'].forEach(function(id){ document.getElementById(id).value = ''; });
+          setMsg('msg-pw', '密码已修改，下次登录请使用新密码', true);
+        })
+        .catch(function(err){ setMsg('msg-pw', err.message); });
+    });
+
+    document.getElementById('pf-file').addEventListener('change', function(e){
+      var f = e.target.files && e.target.files[0];
+      if(!f) return;
+      if(!/^image\//.test(f.type)){ setMsg('msg-avatar', '请选择图片文件'); return; }
+      var reader = new FileReader(); /* 仅用于本地预览 */
+      reader.onload = function(){
+        pendingAvatar = { file:f, dataUrl: reader.result };
+        var big = document.getElementById('pf-avatar-big');
+        if(big) big.innerHTML = '<img src="' + reader.result + '" alt="头像预览">';
+        setMsg('msg-avatar', '已选择：' + f.name + '（仅预览，头像上传即将开放）', true);
+      };
+      reader.readAsDataURL(f);
+    });
+    document.getElementById('form-avatar').addEventListener('submit', function(e){
+      e.preventDefault();
+      setMsg('msg-avatar', '头像上传即将开放，暂未保存');
+    });
+  }
+
+  /* =====================================================================
+   * 【2】管理员后台 #/admin（仅管理员可见）
+   * 账号列表接 /api/admin/users，禁用/恢复接 /api/admin/ban，日志接 /api/admin/logs（服务器内存记录）。
+   * ===================================================================== */
+  function adminPage(){
+    return '<section class="page-hero"><div class="wrap">'
+      + '<div class="crumb"><a data-route="/">首页</a> · 管理后台</div>'
+      + '<h1>管理后台。</h1>'
+      + '<div class="lead">浏览全部账号列表与登录记录，数据由后端接口实时返回。</div>'
+      + '</div></section>'
+      + '<section class="page-body"><div class="wrap">'
+      + '<div class="stat-row" id="admin-stats"></div>'
+      + '<div class="admin-tabs"><span class="on" data-atab="accounts">账号列表</span><span data-atab="logs">登录记录</span></div>'
+      + '<div class="panel" id="admin-accounts"><h2>全部账号</h2><div class="tbl-wrap"><table class="tbl"><thead><tr>'
+      +   '<th>账号</th><th>昵称</th><th>身份</th><th>状态</th><th>注册时间</th><th>操作</th>'
+      +   '</tr></thead><tbody id="admin-accounts-body"><tr><td colspan="6">加载中…</td></tr></tbody></table></div></div>'
+      + '<div class="panel" id="admin-logs" style="display:none"><h2>登录记录</h2>'
+      +   '<div class="sub-title">记录服务器本次运行期间的注册与登录，重启后清空。</div>'
+      +   '<div class="tbl-wrap"><table class="tbl"><thead><tr>'
+      +   '<th>时间</th><th>账号</th><th>类型</th><th>IP 地址</th><th>浏览器</th><th>操作系统</th><th>设备</th>'
+      +   '</tr></thead><tbody id="admin-logs-body"><tr><td colspan="7">加载中…</td></tr></tbody></table></div>'
+      + '</div>'
+      + '</div></section>';
+  }
+  function bindAdmin(){
+    function fmtTime(t){
+      if(!t) return '—';
+      var d = new Date(t);
+      return isNaN(d) ? esc(t) : d.toLocaleString('zh-CN', {hour12:false});
+    }
+    function loadUsers(){
+      return api('/api/admin/users').then(function(list){
+        var tb = document.getElementById('admin-accounts-body'); if(!tb) return list;
+        tb.innerHTML = list.length ? list.map(function(u){
+          return '<tr><td>' + esc(u.account) + '</td><td>' + esc(u.name) + '</td><td>' + esc(u.role === 'admin' ? '管理员' : '普通用户') + '</td><td>' + (u.banned ? '已禁用' : '正常') + '</td><td>' + fmtTime(u.createdAt) + '</td>'
+            + '<td><button class="btn-s" type="button" data-ban="' + esc(u.account) + '">' + (u.banned ? '恢复' : '禁用') + '</button></td></tr>';
+        }).join('') : '<tr><td colspan="6">还没有注册用户</td></tr>';
+        return list;
+      }).catch(function(e){
+        var tb = document.getElementById('admin-accounts-body');
+        if(tb) tb.innerHTML = '<tr><td colspan="6">' + esc(e.message) + '</td></tr>';
+        return [];
+      });
+    }
+    var usersP = loadUsers();
+    var logsP = api('/api/admin/logs').then(function(list){
+      var tb = document.getElementById('admin-logs-body'); if(!tb) return list;
+      tb.innerHTML = list.length ? list.map(function(l){
+        return '<tr><td>' + fmtTime(l.time) + '</td><td>' + esc(l.account) + '</td><td>' + esc(l.type) + '</td><td>' + esc(l.ip || '—') + '</td><td>' + esc(l.browser) + '</td><td>' + esc(l.os) + '</td><td>' + esc(l.device) + '</td></tr>';
+      }).join('') : '<tr><td colspan="7">暂无记录（服务器重启后记录清空）</td></tr>';
+      return list;
+    }).catch(function(e){
+      var tb = document.getElementById('admin-logs-body');
+      if(tb) tb.innerHTML = '<tr><td colspan="7">' + esc(e.message) + '</td></tr>';
+      return [];
+    });
+    Promise.all([usersP, logsP]).then(function(r){
+      var list = r[0], logs = r[1];
+      var st = document.getElementById('admin-stats');
+      if(st) st.innerHTML = '<div class="stat"><b>' + list.length + '</b><span>注册用户</span></div>'
+        + '<div class="stat"><b>' + list.filter(function(u){return u.banned;}).length + '</b><span>已禁用</span></div>'
+        + '<div class="stat"><b>' + logs.length + '</b><span>本次运行登录记录</span></div>';
+    });
+    var accPanel = document.getElementById('admin-accounts');
+    if(accPanel) accPanel.addEventListener('click', function(e){
+      var btn = e.target.closest('[data-ban]'); if(!btn) return;
+      btn.disabled = true;
+      api('/api/admin/ban', {method:'POST', body: JSON.stringify({account: btn.getAttribute('data-ban')})})
+        .then(function(){ return loadUsers(); })
+        .catch(function(err){ btn.disabled = false; alert(err.message); });
+    });
+    viewSub.querySelectorAll('.admin-tabs span').forEach(function(t){
+      t.addEventListener('click', function(){
+        viewSub.querySelectorAll('.admin-tabs span').forEach(function(x){ x.classList.toggle('on', x === t); });
+        var k = t.getAttribute('data-atab');
+        document.getElementById('admin-accounts').style.display = k === 'accounts' ? '' : 'none';
+        document.getElementById('admin-logs').style.display = k === 'logs' ? '' : 'none';
+      });
+    });
+  }
+
+  /* =====================================================================
+   * 【5】关于页面 #/about：所有人可查看；仅管理员可编辑；内容由后端接口读写
+   * 字段固定：{name, intro, role, email, phone, other}
+   * 前端不使用 localStorage 存储关于页内容。
+   * ===================================================================== */
+  var ABOUT_FIELDS = [
+    {k:'name',  label:'姓名'},
+    {k:'intro', label:'简介', area:true},
+    {k:'role',  label:'角色'},
+    {k:'email', label:'电子邮箱'},
+    {k:'phone', label:'电话'},
+    {k:'other', label:'其他联系方式'}
+  ];
+  var ABOUT_DEFAULT = {
+    name: '暂未公开', intro: '暂未公开', role: '暂未公开',
+    email: '暂未公开', phone: '暂未公开', other: '暂未公开'
+  };
+  var aboutCache = null;
+  var aboutEditing = false;
+
+  function fetchAbout(){
+    return api('/api/about').then(function(d){
+      var o = {};
+      ABOUT_FIELDS.forEach(function(f){ o[f.k] = (d && d[f.k]) ? d[f.k] : ABOUT_DEFAULT[f.k]; });
+      return o;
+    }).catch(function(){ return Object.assign({}, ABOUT_DEFAULT); });
+  }
+  function saveAbout(data){
+    return api('/api/about', {method:'PUT', body: JSON.stringify(data)}).then(function(d){
+      aboutCache = d;
+      return d;
+    });
+  }
+
+  function aboutShell(){
+    return '<div id="about-root" style="position:relative"><div class="about-edit-bar" id="about-edit-bar"></div><section class="page-hero"><div class="wrap">'
+      + '<div class="crumb"><a data-route="/">首页</a> · 关于</div>'
+      + '<h1>关于本站。</h1>'
+      + '<div class="lead">个人聚合资源云站：公益轮播、趣味工具合集与 123 云盘跳转入口。</div>'
+      + '</div></section>'
+      + '<section class="page-body"><div class="wrap"><div class="about-wrap">'
+      + '<div class="about-card">'
+      + '<div class="panel"><span class="badge">网站制作者信息</span><h2>制作者</h2>'
+      +   '<h3>姓名</h3><div class="ph" data-about="name">加载中…</div>'
+      +   '<h3>简介</h3><div class="ph" data-about="intro">加载中…</div>'
+      +   '<h3>角色</h3><div class="ph" data-about="role">加载中…</div>'
+      + '</div>'
+      + '<div class="panel"><span class="badge">个人联系方式</span><h2>联系方式</h2>'
+      +   '<h3>电子邮箱</h3><div class="ph" data-about="email">加载中…</div>'
+      +   '<h3>电话</h3><div class="ph" data-about="phone">加载中…</div>'
+      +   '<h3>其他</h3><div class="ph" data-about="other">加载中…</div>'
+      + '</div>'
+      + '</div>'
+      + '<div class="about-status" id="about-status"></div>'
+      + '</div></div></section></div>';
+  }
+  function renderAboutBar(){
+    var bar = document.getElementById('about-edit-bar'); if(!bar) return;
+    if(!isAdmin()){ bar.innerHTML = ''; return; } /* 游客、普通用户看不到编辑按钮 */
+    if(aboutEditing){
+      bar.innerHTML = '<button class="btn-p" type="button" id="about-save">保存</button><button class="btn-s" type="button" id="about-cancel">取消</button>';
+      document.getElementById('about-save').addEventListener('click', onAboutSave);
+      document.getElementById('about-cancel').addEventListener('click', function(){ aboutEditing = false; loadAbout(); });
+    } else {
+      bar.innerHTML = '<button class="btn-p" type="button" id="about-edit">编辑资料</button>';
+      document.getElementById('about-edit').addEventListener('click', function(){ aboutEditing = true; renderAboutFields(aboutCache || ABOUT_DEFAULT); });
+    }
+  }
+  function renderAboutFields(d){
+    ABOUT_FIELDS.forEach(function(f){
+      var el = viewSub.querySelector('[data-about="' + f.k + '"]'); if(!el) return;
+      el.classList.toggle('editing', aboutEditing && isAdmin());
+      if(aboutEditing && isAdmin()){
+        var val = d[f.k] === '暂未公开' ? '' : d[f.k];
+        el.innerHTML = f.area
+          ? '<textarea data-field="' + f.k + '" placeholder="暂未公开">' + esc(val) + '</textarea>'
+          : '<input type="text" data-field="' + f.k + '" placeholder="暂未公开" value="' + esc(val) + '">';
+      } else {
+        el.textContent = d[f.k];
+      }
+    });
+    renderAboutBar();
+  }
+  function loadAbout(){
+    if(!isAdmin()) aboutEditing = false;
+    fetchAbout().then(function(d){
+      if(route() !== '/about') return;
+      aboutCache = aboutCache || d;
+      renderAboutFields(d);
+    });
+  }
+  function onAboutSave(){
+    var data = {};
+    ABOUT_FIELDS.forEach(function(f){
+      var inp = viewSub.querySelector('[data-field="' + f.k + '"]');
+      data[f.k] = inp ? inp.value.trim() : '';
+    });
+    saveAbout(data).then(function(){
+      aboutEditing = false;
+      /* 保存成功：退出编辑模式，重新请求后端读取最新内容并展示 */
+      fetchAbout().then(function(d){
+        renderAboutFields(d);
+        var st = document.getElementById('about-status');
+        if(st) st.textContent = '已保存。所有访客打开关于页时会从后端读取最新内容。';
+      });
+    }).catch(function(e){
+      var st = document.getElementById('about-status');
+      if(st) st.textContent = '保存失败：' + e.message;
+    });
+  }
+
+  /* =====================================================================
+   * 【4】趣味工具合集：六个前端小工具页（#/tools/xxx），登录后可使用
+   * ===================================================================== */
+  function toolShell(k, inner){
+    var t = TOOLS[k];
+    var others = Object.keys(TOOLS).filter(function(x){ return x !== k; }).map(function(x){
+      return '<a href="#/tools/' + x + '" data-route="/tools/' + x + '">' + TOOLS[x].name + '</a>';
+    }).join(' · ');
+    return '<section class="page-hero"><div class="wrap">'
+      + '<div class="crumb"><a data-route="/">首页</a> · <a data-route="/">趣味工具合集</a> · ' + t.name + '</div>'
+      + '<h1>' + t.name + '</h1>'
+      + '<div class="lead">' + t.desc + ' 小工具在浏览器本地运行，不上传数据。</div>'
+      + '</div></section>'
+      + '<section class="page-body"><div class="wrap"><div class="pg-grid single">' + inner
+      + '<div class="hint" style="text-align:center;margin-top:22px">其他工具：' + others + '</div>'
+      + '</div></div></section>';
+  }
+  function $(root, sel){ return root.querySelector(sel); }
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function fmtDate(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  var WEEK = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+
+  var TOOLS = {
+    date: {
+      name:'时间日期计算器', desc:'计算两个日期之间的天数，或在某个日期上加减天 / 月 / 年。',
+      html: function(){
+        var today = fmtDate(new Date());
+        return '<div class="tool-box">'
+          + '<div class="panel"><h2>日期差</h2><div class="inline-fields">'
+          +   '<div class="form-row"><label>开始日期</label><input type="date" id="dt-a" value="' + today + '"></div>'
+          +   '<div class="form-row"><label>结束日期</label><input type="date" id="dt-b" value="' + today + '"></div></div>'
+          +   '<div class="btn-row"><button class="btn-p" type="button" id="dt-diff">计算日期差</button></div><div class="tool-out" id="dt-diff-out">选择两个日期后点击计算。</div></div>'
+          + '<div class="panel"><h2>日期推算</h2>'
+          +   '<div class="form-row"><label>基准日期</label><input type="date" id="dt-base" value="' + today + '"></div>'
+          +   '<div class="inline-fields"><div class="form-row"><label>数量（可为负数）</label><input type="number" id="dt-n" value="30"></div>'
+          +   '<div class="form-row"><label>单位</label><select id="dt-unit"><option value="d">天</option><option value="w">周</option><option value="m">月</option><option value="y">年</option></select></div></div>'
+          +   '<div class="btn-row"><button class="btn-p" type="button" id="dt-add">推算</button></div><div class="tool-out" id="dt-add-out">输入数量后点击推算。</div></div>'
+          + '</div>';
+      },
+      bind: function(root){
+        $(root,'#dt-diff').addEventListener('click', function(){
+          var a = $(root,'#dt-a').value, b = $(root,'#dt-b').value;
+          if(!a || !b){ $(root,'#dt-diff-out').textContent = '请选择开始与结束日期。'; return; }
+          var da = new Date(a + 'T00:00:00'), db = new Date(b + 'T00:00:00');
+          var days = Math.round((db - da) / 86400000);
+          var abs = Math.abs(days);
+          $(root,'#dt-diff-out').innerHTML = '相差 <b>' + abs + '</b> 天（' + (days < 0 ? '结束日期早于开始日期' : '结束日期晚于或等于开始日期') + '）<br>'
+            + '约 <b>' + (abs / 7).toFixed(1) + '</b> 周 · <b>' + (abs * 24) + '</b> 小时<br>'
+            + '开始：' + a + ' ' + WEEK[da.getDay()] + ' · 结束：' + b + ' ' + WEEK[db.getDay()];
+        });
+        $(root,'#dt-add').addEventListener('click', function(){
+          var base = $(root,'#dt-base').value, n = parseInt($(root,'#dt-n').value, 10), u = $(root,'#dt-unit').value;
+          if(!base || isNaN(n)){ $(root,'#dt-add-out').textContent = '请填写基准日期与数量。'; return; }
+          var d = new Date(base + 'T00:00:00');
+          if(u === 'd') d.setDate(d.getDate() + n);
+          else if(u === 'w') d.setDate(d.getDate() + n * 7);
+          else if(u === 'm'){ var day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); var last = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate(); d.setDate(Math.min(day, last)); }
+          else d.setFullYear(d.getFullYear() + n);
+          $(root,'#dt-add-out').innerHTML = '结果：<b>' + fmtDate(d) + '</b> ' + WEEK[d.getDay()];
+        });
+      }
+    },
+    color: {
+      name:'颜色取色器', desc:'选择颜色或输入 HEX，查看 HEX / RGB / HSL 色值并可复制。',
+      html: function(){
+        return '<div class="tool-box"><div class="panel"><h2>选择颜色</h2>'
+          + '<input type="color" class="picker" id="cl-pick" value="#0066cc">'
+          + '<div class="form-row" style="margin-top:14px"><label>HEX 色值</label><input type="text" id="cl-hex" value="#0066CC"></div>'
+          + '<div class="chips" id="cl-presets"></div><div class="swatch" id="cl-swatch"></div></div>'
+          + '<div class="panel"><h2>色值</h2><div class="kv" id="cl-kv"></div>'
+          + '<div class="btn-row" style="margin-top:14px"><button class="btn-s" type="button" data-copy="hex">复制 HEX</button><button class="btn-s" type="button" data-copy="rgb">复制 RGB</button><button class="btn-s" type="button" data-copy="hsl">复制 HSL</button></div>'
+          + '<div class="fmsg" id="cl-msg"></div></div></div>';
+      },
+      bind: function(root){
+        var cur = {hex:'#0066CC', rgb:'', hsl:''};
+        function parseHex(s){
+          s = String(s).trim().replace(/^#/, '');
+          if(/^[0-9a-f]{3}$/i.test(s)) s = s.split('').map(function(c){ return c + c; }).join('');
+          if(!/^[0-9a-f]{6}$/i.test(s)) return null;
+          return [parseInt(s.slice(0,2),16), parseInt(s.slice(2,4),16), parseInt(s.slice(4,6),16)];
+        }
+        function toHsl(r,g,b){
+          r/=255; g/=255; b/=255;
+          var max=Math.max(r,g,b), min=Math.min(r,g,b), h=0, s=0, l=(max+min)/2;
+          if(max!==min){
+            var d=max-min; s = l > .5 ? d/(2-max-min) : d/(max+min);
+            if(max===r) h=(g-b)/d+(g<b?6:0); else if(max===g) h=(b-r)/d+2; else h=(r-g)/d+4;
+            h/=6;
+          }
+          return [Math.round(h*360), Math.round(s*100), Math.round(l*100)];
+        }
+        function setColor(hex){
+          var c = parseHex(hex);
+          if(!c){ setMsg('cl-msg', 'HEX 格式不正确，例如 #0066CC'); return; }
+          var H = '#' + c.map(function(x){ return pad2(x.toString(16).toUpperCase()); }).join('');
+          function pad2(x){ return x.length < 2 ? '0' + x : x; }
+          var hsl = toHsl(c[0],c[1],c[2]);
+          cur = {hex:H, rgb:'rgb(' + c.join(', ') + ')', hsl:'hsl(' + hsl[0] + ', ' + hsl[1] + '%, ' + hsl[2] + '%)'};
+          $(root,'#cl-pick').value = H.toLowerCase();
+          $(root,'#cl-hex').value = H;
+          $(root,'#cl-swatch').style.background = H;
+          $(root,'#cl-kv').innerHTML = '<div><span>HEX</span>' + cur.hex + '</div><div><span>RGB</span>' + cur.rgb + '</div><div><span>HSL</span>' + cur.hsl + '</div>';
+          var m = $(root,'#cl-msg'); m.classList.remove('show');
+        }
+        var presets = ['#0066CC','#FF3B30','#FF9500','#FFCC00','#34C759','#5AC8FA','#AF52DE','#1D1D1F','#F5F5F7'];
+        $(root,'#cl-presets').innerHTML = presets.map(function(p){ return '<button type="button" data-c="' + p + '" style="border-color:' + p + '"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + p + ';margin-right:6px"></i>' + p + '</button>'; }).join('');
+        $(root,'#cl-presets').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b) setColor(b.getAttribute('data-c')); });
+        $(root,'#cl-pick').addEventListener('input', function(e){ setColor(e.target.value); });
+        $(root,'#cl-hex').addEventListener('input', function(e){ if(parseHex(e.target.value)) setColor(e.target.value); });
+        root.querySelectorAll('[data-copy]').forEach(function(b){
+          b.addEventListener('click', function(){
+            var v = cur[b.getAttribute('data-copy')];
+            if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function(){ setMsg('cl-msg', '已复制：' + v, true); }, function(){ setMsg('cl-msg', '复制失败，请手动复制：' + v); });
+            else setMsg('cl-msg', '请手动复制：' + v);
+          });
+        });
+        setColor('#0066CC');
+      }
+    },
+    text: {
+      name:'文本处理', desc:'大小写转换、去除空格、字符统计。',
+      html: function(){
+        return '<div class="panel"><h2>输入文本</h2><div class="form-row"><textarea id="tx-in" placeholder="在此输入或粘贴文本…"></textarea></div>'
+          + '<div class="chips">'
+          + '<button type="button" data-tx="upper">转为大写</button><button type="button" data-tx="lower">转为小写</button>'
+          + '<button type="button" data-tx="trim">去除首尾空格</button><button type="button" data-tx="spaces">去除全部空格</button>'
+          + '<button type="button" data-tx="blank">去除空行</button><button type="button" data-tx="lines">每行去首尾空格</button>'
+          + '<button type="button" data-tx="clear">清空</button></div>'
+          + '<div class="kv" id="tx-stat"></div></div>';
+      },
+      bind: function(root){
+        var ta = $(root,'#tx-in');
+        function stat(){
+          var v = ta.value;
+          var chars = Array.from(v).length;
+          var noSpace = Array.from(v.replace(/\s/g,'')).length;
+          var cn = (v.match(/[\u4e00-\u9fff]/g) || []).length;
+          var words = (v.trim().match(/[A-Za-z0-9_]+/g) || []).length;
+          var lines = v ? v.split(/\r\n|\r|\n/).length : 0;
+          var bytes = new TextEncoder().encode(v).length;
+          $(root,'#tx-stat').innerHTML = '<div><span>字符数（含空格）</span>' + chars + '</div><div><span>字符数（不含空白）</span>' + noSpace + '</div><div><span>中文字数</span>' + cn + '</div>'
+            + '<div><span>英文单词数</span>' + words + '</div><div><span>行数</span>' + lines + '</div><div><span>UTF-8 字节数</span>' + bytes + '</div>';
+        }
+        ta.addEventListener('input', stat);
+        root.querySelector('.chips').addEventListener('click', function(e){
+          var b = e.target.closest('button'); if(!b) return;
+          var k = b.getAttribute('data-tx'), v = ta.value;
+          if(k === 'upper') v = v.toUpperCase();
+          else if(k === 'lower') v = v.toLowerCase();
+          else if(k === 'trim') v = v.trim();
+          else if(k === 'spaces') v = v.replace(/[ \t\u3000]+/g, '');
+          else if(k === 'blank') v = v.split(/\r?\n/).filter(function(l){ return l.trim() !== ''; }).join('\n');
+          else if(k === 'lines') v = v.split(/\r?\n/).map(function(l){ return l.trim(); }).join('\n');
+          else if(k === 'clear') v = '';
+          ta.value = v; stat();
+        });
+        stat();
+      }
+    },
+    qrcode: {
+      name:'二维码生成器', desc:'输入文字或链接，在浏览器本地生成二维码，可下载 PNG。',
+      html: function(){
+        return '<div class="tool-box"><div class="panel"><h2>内容</h2>'
+          + '<div class="form-row"><textarea id="qr-in" placeholder="输入文字或链接，例如 https://www.123pan.com/">https://www.123pan.com/</textarea></div>'
+          + '<div class="inline-fields"><div class="form-row"><label>纠错等级</label><select id="qr-lv"><option value="L">L（7%）</option><option value="M" selected>M（15%）</option><option value="Q">Q（25%）</option><option value="H">H（30%）</option></select></div>'
+          + '<div class="form-row"><label>尺寸</label><select id="qr-size"><option value="4">小</option><option value="8" selected>中</option><option value="12">大</option></select></div></div>'
+          + '<div class="btn-row"><button class="btn-p" type="button" id="qr-gen">生成二维码</button><button class="btn-s" type="button" id="qr-dl">下载 PNG</button></div>'
+          + '<div class="fmsg" id="qr-msg"></div><div class="hint">二维码由页面内嵌的生成库在本地生成，不依赖外部链接。</div></div>'
+          + '<div class="panel" style="text-align:center"><h2>预览</h2><canvas id="qr-canvas" width="320" height="320"></canvas></div></div>';
+      },
+      bind: function(root){
+        function utf8(str){
+          var bytes = new TextEncoder().encode(str), s = '';
+          for(var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+          return s;
+        }
+        function gen(){
+          var text = $(root,'#qr-in').value;
+          var lv = $(root,'#qr-lv').value, cell = parseInt($(root,'#qr-size').value, 10);
+          if(!text){ setMsg('qr-msg', '请输入内容'); return; }
+          try{
+            var qr = new QRLib.QRCode(-1, QRLib.QRErrorCorrectLevel[lv]);
+            qr.addData(utf8(text));
+            qr.make();
+            var n = qr.getModuleCount(), margin = 4;
+            var cv = $(root,'#qr-canvas');
+            cv.width = cv.height = (n + margin * 2) * cell;
+            var ctx = cv.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+            ctx.fillStyle = '#000';
+            for(var r = 0; r < n; r++) for(var c = 0; c < n; c++) if(qr.isDark(r, c)) ctx.fillRect((c + margin) * cell, (r + margin) * cell, cell, cell);
+            setMsg('qr-msg', '已生成（' + n + ' × ' + n + ' 模块）', true);
+          }catch(err){
+            setMsg('qr-msg', '生成失败：内容过长或无法编码');
+          }
+        }
+        $(root,'#qr-gen').addEventListener('click', gen);
+        $(root,'#qr-lv').addEventListener('change', gen);
+        $(root,'#qr-size').addEventListener('change', gen);
+        $(root,'#qr-dl').addEventListener('click', function(){
+          var cv = $(root,'#qr-canvas');
+          var a = document.createElement('a');
+          a.href = cv.toDataURL('image/png'); a.download = 'qrcode.png';
+          document.body.appendChild(a); a.click(); a.remove();
+        });
+        gen();
+      }
+    },
+    unit: {
+      name:'简易单位换算', desc:'长度、重量、面积、体积、温度的常用单位换算。',
+      html: function(){
+        return '<div class="panel"><h2>单位换算</h2>'
+          + '<div class="form-row"><label>类别</label><select id="un-cat"></select></div>'
+          + '<div class="inline-fields"><div class="form-row"><label>数值</label><input type="number" id="un-val" value="1"></div>'
+          + '<div class="form-row"><label>从</label><select id="un-from"></select></div></div>'
+          + '<div class="kv" id="un-out"></div></div>';
+      },
+      bind: function(root){
+        var U = {
+          '长度': {'毫米':0.001,'厘米':0.01,'米':1,'千米':1000,'英寸':0.0254,'英尺':0.3048,'码':0.9144,'英里':1609.344},
+          '重量': {'毫克':0.000001,'克':0.001,'千克':1,'吨':1000,'斤':0.5,'磅':0.45359237,'盎司':0.028349523125},
+          '面积': {'平方厘米':0.0001,'平方米':1,'平方千米':1000000,'公顷':10000,'亩':666.6666667,'平方英尺':0.09290304},
+          '体积': {'毫升':0.001,'升':1,'立方米':1000,'加仑（美）':3.785411784},
+          '温度': {'摄氏度':1,'华氏度':1,'开尔文':1}
+        };
+        var cat = $(root,'#un-cat');
+        cat.innerHTML = Object.keys(U).map(function(k){ return '<option>' + k + '</option>'; }).join('');
+        function fillUnits(){
+          $(root,'#un-from').innerHTML = Object.keys(U[cat.value]).map(function(k){ return '<option>' + k + '</option>'; }).join('');
+        }
+        function calc(){
+          var c = cat.value, from = $(root,'#un-from').value, v = parseFloat($(root,'#un-val').value);
+          var out = $(root,'#un-out');
+          if(isNaN(v)){ out.innerHTML = '<div>请输入数值</div>'; return; }
+          var units = U[c];
+          var res = Object.keys(units).map(function(u){
+            var r;
+            if(c === '温度'){
+              var celsius = from === '摄氏度' ? v : from === '华氏度' ? (v - 32) * 5 / 9 : v - 273.15;
+              r = u === '摄氏度' ? celsius : u === '华氏度' ? celsius * 9 / 5 + 32 : celsius + 273.15;
+            } else {
+              r = v * units[from] / units[u];
+            }
+            return '<div><span>' + u + '</span>' + (Math.round(r * 1e6) / 1e6) + '</div>';
+          }).join('');
+          out.innerHTML = res;
+        }
+        cat.addEventListener('change', function(){ fillUnits(); calc(); });
+        $(root,'#un-from').addEventListener('change', calc);
+        $(root,'#un-val').addEventListener('input', calc);
+        fillUnits(); calc();
+      }
+    },
+    json: {
+      name:'JSON格式化工具', desc:'格式化、压缩并校验 JSON 数据。',
+      html: function(){
+        return '<div class="tool-box"><div class="panel"><h2>输入 JSON</h2>'
+          + '<div class="form-row"><textarea id="js-in" placeholder=\'例如 {"name":"云站","tools":[1,2,3]}\'>{"name":"个人聚合资源云站","tools":["时间日期计算器","颜色取色器"],"login":false}</textarea></div>'
+          + '<div class="inline-fields"><div class="form-row"><label>缩进</label><select id="js-ind"><option value="2">2 空格</option><option value="4">4 空格</option><option value="tab">Tab</option></select></div><div></div></div>'
+          + '<div class="btn-row"><button class="btn-p" type="button" id="js-fmt">格式化</button><button class="btn-s" type="button" id="js-min">压缩</button><button class="btn-s" type="button" id="js-chk">校验</button><button class="btn-s" type="button" id="js-copy">复制结果</button></div>'
+          + '<div class="fmsg" id="js-msg"></div></div>'
+          + '<div class="panel"><h2>结果</h2><div class="tool-out" id="js-out"><pre></pre></div></div></div>';
+      },
+      bind: function(root){
+        function parse(){
+          try{ return {ok:true, val: JSON.parse($(root,'#js-in').value)}; }
+          catch(e){ return {ok:false, err: e.message}; }
+        }
+        function out(s){ $(root,'#js-out').innerHTML = '<pre>' + esc(s) + '</pre>'; }
+        $(root,'#js-fmt').addEventListener('click', function(){
+          var p = parse(); if(!p.ok){ setMsg('js-msg', 'JSON 无效：' + p.err); return; }
+          var ind = $(root,'#js-ind').value; ind = ind === 'tab' ? '\t' : parseInt(ind, 10);
+          out(JSON.stringify(p.val, null, ind)); setMsg('js-msg', '格式化完成，JSON 有效', true);
+        });
+        $(root,'#js-min').addEventListener('click', function(){
+          var p = parse(); if(!p.ok){ setMsg('js-msg', 'JSON 无效：' + p.err); return; }
+          out(JSON.stringify(p.val)); setMsg('js-msg', '压缩完成，JSON 有效', true);
+        });
+        $(root,'#js-chk').addEventListener('click', function(){
+          var p = parse();
+          if(p.ok) setMsg('js-msg', '校验通过：JSON 有效', true); else setMsg('js-msg', '校验失败：' + p.err);
+        });
+        $(root,'#js-copy').addEventListener('click', function(){
+          var s = $(root,'#js-out').innerText;
+          if(!s){ setMsg('js-msg', '暂无结果可复制'); return; }
+          if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(function(){ setMsg('js-msg', '已复制结果', true); }, function(){ setMsg('js-msg', '复制失败，请手动复制'); });
+        });
+      }
+    }
+  };
+  function toolPage(k){ return toolShell(k, TOOLS[k].html()); }
+
   body.classList.add('home');
+  applyAuthUI();
+  /* 天气：只请求本站接口，服务端按 IP 定位 */
+  fetch('/api/weather').then(function(r){ return r.json(); }).then(function(w){
+    if(!w) return;
+    var t = document.querySelector('.weather .temp');
+    var loc = document.querySelector('.weather .loc');
+    var cond = document.querySelector('.weather .cond');
+    if(t && w.temp !== undefined) t.textContent = w.temp + '°';
+    if(loc && w.city) loc.textContent = w.city;
+    if(cond && w.desc) cond.childNodes[cond.childNodes.length - 1].textContent =
+      ' ' + w.desc + (w.low != null && w.high != null ? ' · ' + w.low + '° / ' + w.high + '°' : '');
+  }).catch(function(){});
+  /* 恢复登录状态：身份以 /api/me 为准 */
+  if(token()){
+    api('/api/me').then(function(j){
+      authChecked = true;
+      if(j && !j.guest) setAuth(j); else setToken('');
+      renderRoute();
+    }).catch(function(){ authChecked = true; renderRoute(); });
+  } else {
+    authChecked = true;
+  }
   renderRoute();
 })();
 </script>
