@@ -5,5 +5,12 @@
     "role": "user",
     "banned": false,
     "createdAt": "2026-12-14T13:39:40.822Z"
+  },
+  "nafrog-test-v2-20261214@example.com": {
+    "nick": "奶蛙测试2",
+    "pass": "scrypt:b4952217a058c922e05010a66ed41561:3c46333cead32b8097866571f90e759a4869dcef0d0c3b0c5d062322e510dcaef27815f8b50131c020f9a7e2e6b2e38026ff6ad0ebfd35430a7278cd0ffe482e",
+    "role": "user",
+    "banned": false,
+    "createdAt": "2026-12-14T14:21:28.849Z"
   }
 }
