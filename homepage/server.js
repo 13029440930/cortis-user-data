@@ -1,29 +1,232 @@
-const http=require('http'),fs=require('fs');
-const PORT=process.env.PORT||3000;
-const GH='https://api.github.com/repos/13029440930/cortis-user-data/contents/homepage/contacts.json';
-async function gh(method,body){
-  const r=await fetch(GH,{method,headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json','User-Agent':'homepage'},body:body?JSON.stringify(body):undefined});
-  if(!r.ok) throw new Error('github '+r.status);
-  return r.json();
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = process.env.PORT || 3000;
+// 管理员账号只从服务器环境变量读取，绝不写进代码/仓库：
+//   ADMIN_EMAIL    管理员登录邮箱（大王的谷歌邮箱）
+//   ADMIN_PASSWORD 管理员登录密码（已在 Altare 设置）
+//   GITHUB_TOKEN   把注册用户存到 GitHub homepage/users.json
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const GH = 'https://api.github.com/repos/13029440930/cortis-user-data/contents/homepage/';
+const LOCAL_USERS = path.join(__dirname, 'users.local.json');
+
+async function ghFile(name) {
+  const r = await fetch(GH + name, {
+    headers: { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'site' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (r.status === 404) return { data: null, sha: null };
+  if (!r.ok) throw new Error('gh' + r.status);
+  const j = await r.json();
+  return { data: JSON.parse(Buffer.from(j.content, 'base64').toString()), sha: j.sha };
 }
-http.createServer(async(req,res)=>{
-  try{
-    if(req.url.startsWith('/api/contacts')&&req.method==='GET'){
-      const r=await fetch('https://raw.githubusercontent.com/13029440930/cortis-user-data/main/homepage/contacts.json?t='+Date.now());
-      res.writeHead(200,{'Content-Type':'application/json'});res.end(await r.text());return;
+async function ghPut(name, data, sha) {
+  const r = await fetch(GH + name, {
+    method: 'PUT',
+    headers: { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'site' },
+    body: JSON.stringify({ message: 'update ' + name, content: Buffer.from(JSON.stringify(data, null, 2)).toString('base64'), sha: sha || undefined }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error('gh' + r.status);
+}
+
+// 用户存储：有 GITHUB_TOKEN 时存 GitHub（线上持久化）；没有时存本地文件（仅本地测试）
+async function loadUsers() {
+  if (process.env.GITHUB_TOKEN) {
+    const f = await ghFile('users.json');
+    return { users: f.data || {}, sha: f.sha };
+  }
+  try { return { users: JSON.parse(fs.readFileSync(LOCAL_USERS, 'utf8')), sha: null }; }
+  catch (e) { return { users: {}, sha: null }; }
+}
+async function saveUsers(users, sha) {
+  if (process.env.GITHUB_TOKEN) return ghPut('users.json', users, sha);
+  fs.writeFileSync(LOCAL_USERS, JSON.stringify(users, null, 2));
+}
+
+function hashPass(pass) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(pass, salt, 64).toString('hex');
+  return 'scrypt:' + salt + ':' + hash;
+}
+function verifyPass(pass, stored) {
+  if (!stored) return false;
+  if (stored.startsWith('scrypt:')) {
+    const [, salt, hash] = stored.split(':');
+    const calc = crypto.scryptSync(pass, salt, 64);
+    const orig = Buffer.from(hash, 'hex');
+    return calc.length === orig.length && crypto.timingSafeEqual(calc, orig);
+  }
+  // 兼容旧版 sha256 记录
+  return crypto.createHash('sha256').update(pass).digest('hex') === stored;
+}
+function safeEqual(a, b) {
+  const ba = Buffer.from(String(a)), bb = Buffer.from(String(b));
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+
+const sessions = new Map(); // token -> {account,name,role,exp}
+function newSession(account, name, role) {
+  const token = crypto.randomBytes(32).toString('hex');
+  sessions.set(token, { account, name, role, exp: Date.now() + 7 * 24 * 3600 * 1000 });
+  return token;
+}
+function getSession(req) {
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const s = sessions.get(token);
+  if (!s) return null;
+  if (Date.now() > s.exp) { sessions.delete(token); return null; }
+  return { token, ...s };
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    let d = '';
+    req.on('data', (c) => { d += c; if (d.length > 65536) req.destroy(); });
+    req.on('end', () => { try { resolve(JSON.parse(d || '{}')); } catch (e) { resolve({}); } });
+    req.on('error', () => resolve({}));
+  });
+}
+function send(res, obj, code = 200) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+
+// 登录限速：同一 IP 10 分钟内失败 10 次后暂停
+const fails = new Map();
+function tooManyFails(ip) {
+  const f = fails.get(ip);
+  return f && Date.now() - f.at < 600000 && f.n >= 10;
+}
+function recordFail(ip) {
+  const f = fails.get(ip);
+  if (!f || Date.now() - f.at >= 600000) fails.set(ip, { n: 1, at: Date.now() });
+  else f.n++;
+}
+
+const wCache = {};
+async function weather(ip) {
+  const key = ip || 'default';
+  if (wCache[key] && Date.now() - wCache[key].at < 1800000) return wCache[key].v;
+  let city = '大连', lat = 38.91, lon = 121.61;
+  try {
+    const q = ip && !/^(127\.|::1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) ? ip : '';
+    const r = await fetch('http://ip-api.com/json/' + q + '?lang=zh-CN', { signal: AbortSignal.timeout(5000) });
+    const j = await r.json();
+    if (j && j.lat) { city = j.city || city; lat = j.lat; lon = j.lon; }
+  } catch (e) {}
+  let v = { city, temp: '--', desc: '天气加载中', low: null, high: null };
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto`, { signal: AbortSignal.timeout(5000) });
+    const j = await r.json();
+    const codes = { 0: '晴', 1: '晴间多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾', 51: '小雨', 53: '小雨', 55: '小雨', 61: '雨', 63: '雨', 65: '大雨', 71: '雪', 73: '雪', 75: '大雪', 80: '阵雨', 81: '阵雨', 82: '暴雨', 95: '雷雨' };
+    v = {
+      city,
+      temp: Math.round(j.current.temperature_2m),
+      desc: codes[j.current.weather_code] || '多云',
+      low: j.daily ? Math.round(j.daily.temperature_2m_min[0]) : null,
+      high: j.daily ? Math.round(j.daily.temperature_2m_max[0]) : null,
+    };
+  } catch (e) {}
+  wCache[key] = { at: Date.now(), v };
+  return v;
+}
+
+const server = http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x');
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+  try {
+    if (u.pathname === '/api/weather') return send(res, await weather(ip));
+
+    if (u.pathname === '/api/me') {
+      const s = getSession(req);
+      return send(res, s ? { account: s.account, name: s.name, role: s.role } : { guest: true });
     }
-    if(req.url.startsWith('/api/contacts')&&req.method==='POST'){
-      let b='';req.on('data',c=>b+=c);req.on('end',async()=>{
-        try{
-          const v=JSON.parse(b);
-          if(!process.env.ADMIN_PASSWORD||v.password!==process.env.ADMIN_PASSWORD){res.writeHead(401,{'Content-Type':'application/json'});res.end('{"ok":false,"error":"密码不对"}');return;}
-          const cur=await gh('GET');
-          const data={wx:v.wx||'',qq:v.qq||'',mail:v.mail||''};
-          await gh('PUT',{message:'Update contacts',content:Buffer.from(JSON.stringify(data,null,2)).toString('base64'),sha:cur.sha});
-          res.writeHead(200,{'Content-Type':'application/json'});res.end('{"ok":true}');
-        }catch(e){res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:String(e)}));}
-      });return;
+
+    if (u.pathname === '/api/logout' && req.method === 'POST') {
+      const s = getSession(req);
+      if (s) sessions.delete(s.token);
+      return send(res, { ok: true });
     }
-    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(fs.readFileSync(req.url.startsWith('/workbench')?'workbench.html':'index.html'));
-  }catch(e){res.writeHead(500);res.end('error');}
-}).listen(PORT,'0.0.0.0',()=>console.log('live',PORT));
+
+    if (u.pathname === '/api/register' && req.method === 'POST') {
+      const b = await readBody(req);
+      const account = String(b.account || b.name || '').trim().toLowerCase();
+      const nick = String(b.nick || '').trim().slice(0, 24) || account.split('@')[0];
+      const pass = String(b.pass || '');
+      if (account.length < 3 || account.length > 64) return send(res, { error: '账号至少 3 个字符' }, 400);
+      if (pass.length < 6) return send(res, { error: '密码至少 6 位' }, 400);
+      if (b.pass2 !== undefined && String(b.pass2) !== pass) return send(res, { error: '两次密码不一致' }, 400);
+      if (ADMIN_EMAIL && account === ADMIN_EMAIL) return send(res, { error: '该账号不可注册' }, 400);
+      const { users, sha } = await loadUsers();
+      if (users[account]) return send(res, { error: '账号已被注册，换一个或直接登录' }, 400);
+      users[account] = { nick, pass: hashPass(pass), role: 'user', banned: false, createdAt: new Date().toISOString() };
+      await saveUsers(users, sha);
+      const token = newSession(account, nick, 'user');
+      return send(res, { token, account, name: nick, role: 'user' });
+    }
+
+    if (u.pathname === '/api/login' && req.method === 'POST') {
+      if (tooManyFails(ip)) return send(res, { error: '尝试次数太多，10 分钟后再试' }, 429);
+      const b = await readBody(req);
+      const account = String(b.account || b.name || '').trim().toLowerCase();
+      const pass = String(b.pass || '');
+      // 管理员：谷歌邮箱 + 服务器环境变量里的管理员密码，与普通用户共用登录口
+      if (ADMIN_EMAIL && ADMIN_PASSWORD && account === ADMIN_EMAIL && safeEqual(pass, ADMIN_PASSWORD)) {
+        fails.delete(ip);
+        const token = newSession(account, '大王', 'admin');
+        return send(res, { token, account, name: '大王', role: 'admin' });
+      }
+      const { users } = await loadUsers();
+      const usr = users[account];
+      if (!usr || !verifyPass(pass, usr.pass)) {
+        recordFail(ip);
+        return send(res, { error: '账号或密码不对' }, 401);
+      }
+      if (usr.banned) return send(res, { error: '账号已被禁用，请联系管理员' }, 403);
+      fails.delete(ip);
+      const name = usr.nick || account.split('@')[0];
+      const token = newSession(account, name, usr.role || 'user');
+      return send(res, { token, account, name, role: usr.role || 'user' });
+    }
+
+    if (u.pathname === '/api/admin/users') {
+      const s = getSession(req);
+      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
+      const { users } = await loadUsers();
+      return send(res, Object.entries(users).map(([account, v]) => ({
+        account, name: v.nick || account, role: v.role || 'user', banned: !!v.banned, createdAt: v.createdAt || null,
+      })));
+    }
+
+    if (u.pathname === '/api/admin/ban' && req.method === 'POST') {
+      const s = getSession(req);
+      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
+      const b = await readBody(req);
+      const account = String(b.account || b.name || '').trim().toLowerCase();
+      const { users, sha } = await loadUsers();
+      if (!users[account]) return send(res, { error: '用户不存在' }, 404);
+      users[account].banned = !users[account].banned;
+      await saveUsers(users, sha);
+      return send(res, { ok: true, account, banned: users[account].banned });
+    }
+
+    if (u.pathname === '/api/contacts' && req.method === 'GET') {
+      if (!process.env.GITHUB_TOKEN) return send(res, {});
+      const f = await ghFile('contacts.json');
+      return send(res, f.data || {});
+    }
+
+    if (u.pathname.startsWith('/api/')) return send(res, { error: '接口不存在' }, 404);
+
+    const file = u.pathname.startsWith('/workbench') ? 'workbench.html' : 'index.html';
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(fs.readFileSync(path.join(__dirname, file)));
+  } catch (e) {
+    send(res, { error: '服务器开小差了，稍后再试' }, 500);
+  }
+});
+server.listen(PORT, () => console.log('listening on ' + PORT + (ADMIN_EMAIL ? ' (admin email configured)' : ' (ADMIN_EMAIL not set)')));
