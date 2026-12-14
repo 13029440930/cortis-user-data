@@ -2460,12 +2460,12 @@ return {QRCode: __m['index'], QRErrorCorrectLevel: __m['QRErrorCorrectLevel']};
   var DATA = window.__SITE_PAGES__ || {pages:{}, about:''};
 
    /* 登录状态：身份与隐藏页权限只由后端接口返回（/api/login、/api/register、/api/me），
-前端不自行判定管理员或隐藏页权限；token 沿用 cloudsite_token，老登录态可延续。 */
+前端不自行判定管理员或隐藏页权限；令牌为服务端签名令牌，重启不掉线。 */
 var AUTH = { loggedIn:false, role:'guest', nickname:'', avatar:null, account:'', canAccessHiddenPage:false, mustChangePassword:false, hasSecurityQuestion:false, securityQuestion:''};
 var pendingRoute = null; /* 游客被拦截时想去的页面，登录成功后跳转 */
 var authChecked = false; /* /api/me 恢复登录态完成前，受限路由先等待 */
 /* 令牌存储：勾选记住设备存 localStorage（30 天），不勾选存 sessionStorage（关标签页即清）；
-只存令牌不存密码。兼容旧版 cloudsite_token，老登录态不掉线。 */
+只存令牌不存密码。旧版 cloudsite_token 已不兼容，升级后需重新登录一次。 */
 function token(){ try { return sessionStorage.getItem('session_token') || localStorage.getItem('remember_token') || localStorage.getItem('cloudsite_token') || '';} catch(e){ return '';}}
 function setToken(t, remember){ try {
 localStorage.removeItem('remember_token'); localStorage.removeItem('cloudsite_token'); sessionStorage.removeItem('session_token');
@@ -3050,7 +3050,8 @@ function needLoginFor(kind, reason){
       if(n1 !== n2){ setMsg('msg-pw', '两次输入的新密码不一致'); return; }
       if(n1 === oldPw){ setMsg('msg-pw', '新密码不能与旧密码相同'); return; }
       api('/api/password', {method:'POST', body: JSON.stringify({oldPass: oldPw, newPass: n1, newPass2: n2})})
-        .then(function(){
+        .then(function(j){
+          if(j && j.token) setToken(j.token, j.remember); /* 改密后服务端发新令牌，旧令牌已失效 */
           ['pf-old','pf-new','pf-new2'].forEach(function(id){ document.getElementById(id).value = ''; });
           setMsg('msg-pw', '密码已修改，下次登录请使用新密码', true);
         })
@@ -3942,7 +3943,8 @@ if(msg){ msg.textContent = '保存失败：' + err.message; msg.classList.add('s
     if(n1 !== n2){ v5Msg('force-msg', '两次输入的新密码不一致'); return; }
     if(n1 === oldPw){ v5Msg('force-msg', '新密码不能与临时密码相同'); return; }
     api('/api/password', {method:'POST', body: JSON.stringify({oldPass: oldPw, newPass: n1, newPass2: n2})})
-      .then(function(){
+      .then(function(j){
+        if(j && j.token) setToken(j.token, j.remember); /* 改密后服务端发新令牌，旧令牌已失效 */
         AUTH.mustChangePassword = false;
         ['force-old','force-new','force-new2'].forEach(function(id){ document.getElementById(id).value = ''; });
         closeForce(); renderRoute();

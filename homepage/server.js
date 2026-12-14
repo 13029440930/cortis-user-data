@@ -14,7 +14,40 @@ const GH = 'https://api.github.com/repos/13029440930/cortis-user-data/contents/h
 const LOCAL_USERS = path.join(__dirname, 'users.local.json');
 const LOCAL_ABOUT = path.join(__dirname, 'about.local.json');
 const LOCAL_HIDDEN = path.join(__dirname, 'hidden-messages.local.json');
-const ABOUT_DEFAULT = { name: '暂未公开', intro: '暂未公开', role: '暂未公开', email: '暂未公开', phone: '暂未公开', other: '暂未公开', adminAvatar: '', adminName: '大王' };
+const ABOUT_DEFAULT = { name: '暂未公开', intro: '暂未公开', role: '暂未公开', email: '暂未公开', phone: '暂未公开', other: '暂未公开', adminAvatar: '', adminName: '大王', adminTokenVersion: 0 };
+
+// ---- 数据私有化：users/about/hidden-messages 以 AES-256-GCM 加密后存公开仓库 ----
+// 主秘密优先 DATA_SECRET（可选，轮换 GITHUB_TOKEN 前先把旧 token 设为 DATA_SECRET 即可平滑迁移），
+// 其次 GITHUB_TOKEN，再次 ADMIN_PASSWORD；本地无任何秘密时用固定开发派生（仅本地测试，数据无保密性）。
+// 注意：主秘密变更（换 token 且未设 DATA_SECRET）后旧密文解不开、旧令牌失效，轮换前务必先备份/迁移。
+const MASTER_SECRET = process.env.DATA_SECRET || process.env.GITHUB_TOKEN || ADMIN_PASSWORD || 'yunzhan-local-dev-only';
+if (!process.env.DATA_SECRET && !process.env.GITHUB_TOKEN && !ADMIN_PASSWORD) {
+  console.warn('[warn] no DATA_SECRET/GITHUB_TOKEN/ADMIN_PASSWORD set: using local-dev key derivation (local testing only)');
+}
+function deriveKey(label) {
+  return crypto.createHmac('sha256', MASTER_SECRET).update('yunzhan:' + label + ':v1').digest();
+}
+const ENC_KEY = deriveKey('data-encryption'); // 与签名密钥域分离
+const SIGN_KEY = deriveKey('session-signing');
+function isEncrypted(v) {
+  return !!(v && typeof v === 'object' && !Array.isArray(v) && v.enc === 1 && v.iv && v.tag && v.data);
+}
+function encryptData(name, data) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', ENC_KEY, iv);
+  cipher.setAAD(Buffer.from(name)); // 绑定文件名，防密文在文件间调包
+  const ct = Buffer.concat([cipher.update(JSON.stringify(data), 'utf8'), cipher.final()]);
+  return { enc: 1, iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: ct.toString('base64') };
+}
+// 读取兼容旧明文（迁移期）；解密失败直接抛错，绝不回退为空数据以免覆盖丢数据。
+function decryptData(name, stored) {
+  if (!isEncrypted(stored)) return stored;
+  const decipher = crypto.createDecipheriv('aes-256-gcm', ENC_KEY, Buffer.from(stored.iv, 'base64'));
+  decipher.setAAD(Buffer.from(name));
+  decipher.setAuthTag(Buffer.from(stored.tag, 'base64'));
+  const pt = Buffer.concat([decipher.update(Buffer.from(stored.data, 'base64')), decipher.final()]);
+  return JSON.parse(pt.toString('utf8'));
+}
 
 async function ghFile(name) {
   const r = await fetch(GH + name, {
@@ -24,43 +57,56 @@ async function ghFile(name) {
   if (r.status === 404) return { data: null, sha: null };
   if (!r.ok) throw new Error('gh' + r.status);
   const j = await r.json();
-  return { data: JSON.parse(Buffer.from(j.content, 'base64').toString()), sha: j.sha };
+  const stored = JSON.parse(Buffer.from(j.content, 'base64').toString());
+  return { data: decryptData(name, stored), sha: j.sha, encrypted: isEncrypted(stored) };
 }
 async function ghPut(name, data, sha) {
   const r = await fetch(GH + name, {
     method: 'PUT',
     headers: { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'site' },
-    body: JSON.stringify({ message: 'update ' + name, content: Buffer.from(JSON.stringify(data, null, 2)).toString('base64'), sha: sha || undefined }),
+    body: JSON.stringify({ message: 'update ' + name, content: Buffer.from(JSON.stringify(encryptData(name, data), null, 2)).toString('base64'), sha: sha || undefined }),
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) throw new Error('gh' + r.status);
 }
 
-// 用户存储：有 GITHUB_TOKEN 时存 GitHub（线上持久化）；没有时存本地文件（仅本地测试）
+// 本地文件（仅本地测试）与 GitHub 走同一加密层；逻辑文件名作 AAD，本地/线上密文可互迁。
+function loadLocal(name, file) {
+  let raw;
+  try { raw = fs.readFileSync(file, 'utf8'); }
+  catch (e) { if (e.code === 'ENOENT') return { data: null, sha: null, encrypted: false }; throw e; }
+  const stored = JSON.parse(raw);
+  return { data: decryptData(name, stored), sha: null, encrypted: isEncrypted(stored) };
+}
+function saveLocal(name, file, data) {
+  fs.writeFileSync(file, JSON.stringify(encryptData(name, data), null, 2));
+}
+
+// 用户存储：有 GITHUB_TOKEN 时存 GitHub（线上持久化，加密）；没有时存本地文件（仅本地测试）
 async function loadUsers() {
   if (process.env.GITHUB_TOKEN) {
     const f = await ghFile('users.json');
-    return { users: f.data || {}, sha: f.sha };
+    return { users: f.data || {}, sha: f.sha, encrypted: f.encrypted };
   }
-  try { return { users: JSON.parse(fs.readFileSync(LOCAL_USERS, 'utf8')), sha: null }; }
-  catch (e) { return { users: {}, sha: null }; }
+  const f = loadLocal('users.json', LOCAL_USERS);
+  return { users: f.data || {}, sha: null, encrypted: f.encrypted };
 }
 async function saveUsers(users, sha) {
   if (process.env.GITHUB_TOKEN) return ghPut('users.json', users, sha);
-  fs.writeFileSync(LOCAL_USERS, JSON.stringify(users, null, 2));
+  saveLocal('users.json', LOCAL_USERS, users);
 }
 
 async function loadAbout() {
   if (process.env.GITHUB_TOKEN) {
     const f = await ghFile('about.json');
-    return { about: { ...ABOUT_DEFAULT, ...(f.data || {}) }, sha: f.sha };
+    return { about: { ...ABOUT_DEFAULT, ...(f.data || {}) }, sha: f.sha, encrypted: f.encrypted };
   }
-  try { return { about: { ...ABOUT_DEFAULT, ...JSON.parse(fs.readFileSync(LOCAL_ABOUT, 'utf8')) }, sha: null }; }
-  catch (e) { return { about: { ...ABOUT_DEFAULT }, sha: null }; }
+  const f = loadLocal('about.json', LOCAL_ABOUT);
+  return { about: { ...ABOUT_DEFAULT, ...(f.data || {}) }, sha: null, encrypted: f.encrypted };
 }
 async function saveAbout(about, sha) {
   if (process.env.GITHUB_TOKEN) return ghPut('about.json', about, sha);
-  fs.writeFileSync(LOCAL_ABOUT, JSON.stringify(about, null, 2));
+  saveLocal('about.json', LOCAL_ABOUT, about);
 }
 
 // 管理员头像/昵称存 about.json 的 adminAvatar/adminName 字段（管理员无 users.json 记录）；
@@ -70,8 +116,8 @@ async function getAdminProfile() {
   if (adminProfileCache !== null) return adminProfileCache;
   try {
     const { about } = await loadAbout();
-    adminProfileCache = { avatar: about.adminAvatar || '', name: String(about.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName };
-  } catch (e) { return { avatar: '', name: ABOUT_DEFAULT.adminName }; }
+    adminProfileCache = { avatar: about.adminAvatar || '', name: String(about.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName, tokenVersion: about.adminTokenVersion || 0 };
+  } catch (e) { return { avatar: '', name: ABOUT_DEFAULT.adminName, tokenVersion: 0 }; }
   return adminProfileCache;
 }
 async function getAdminAvatar() { return (await getAdminProfile()).avatar; }
@@ -97,14 +143,14 @@ function parseAvatar(dataUrl) {
 async function loadHiddenMessages() {
   if (process.env.GITHUB_TOKEN) {
     const f = await ghFile('hidden-messages.json');
-    return { messages: Array.isArray(f.data) ? f.data : [], sha: f.sha };
+    return { messages: Array.isArray(f.data) ? f.data : [], sha: f.sha, encrypted: f.encrypted };
   }
-  try { return { messages: JSON.parse(fs.readFileSync(LOCAL_HIDDEN, 'utf8')), sha: null }; }
-  catch (e) { return { messages: [], sha: null }; }
+  const f = loadLocal('hidden-messages.json', LOCAL_HIDDEN);
+  return { messages: Array.isArray(f.data) ? f.data : [], sha: null, encrypted: f.encrypted };
 }
 async function saveHiddenMessages(messages, sha) {
   if (process.env.GITHUB_TOKEN) return ghPut('hidden-messages.json', messages, sha);
-  fs.writeFileSync(LOCAL_HIDDEN, JSON.stringify(messages, null, 2));
+  saveLocal('hidden-messages.json', LOCAL_HIDDEN, messages);
 }
 
 // 隐藏页权限：管理员（大王本人）默认可进；普通用户默认无权限，由管理员在后台开启
@@ -138,19 +184,24 @@ function safeEqual(a, b) {
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
 
-const sessions = new Map(); // token -> {account,name,role,exp,remember,banned,banReason}
-// 记住设备：勾选 30 天长效令牌；不勾选 12 小时短会话（前端存 sessionStorage，关标签页即清）。
-// 只存令牌不存密码。旧版 7 天令牌在服务端重启前仍有效（会话表内存存储，重启本来就会失效需重登）。
+// 无状态签名令牌（HMAC-SHA256）：服务器重启不掉线。载荷含 account/role/name/exp/remember/nonce/tv。
+// 失效机制：用户记录 tokenVersion（改密/找回重置/管理员重置/封禁时递增，验签时比对 users.json）；
+// 管理员用 about.json 的 adminTokenVersion，并绑定 ADMIN_PASSWORD 指纹，改管理员密码旧令牌即失效。
+// 退出登录把 nonce 放进内存黑名单（重启后黑名单清空，被复制的旧令牌在过期前可能复活，属已知取舍）。
+// 旧版内存令牌与本格式不兼容，发布后所有人需重新登录一次。
 const REMEMBER_MS = 30 * 24 * 3600 * 1000;
 const SESSION_MS = 12 * 3600 * 1000;
-function newSession(account, name, role, remember) {
-  const token = crypto.randomBytes(32).toString('hex');
-  const exp = Date.now() + (remember ? REMEMBER_MS : SESSION_MS);
-  sessions.set(token, { account, name, role, exp, remember: !!remember });
-  return { token, expiresAt: new Date(exp).toISOString(), remember: !!remember };
+const revokedNonces = new Map(); // nonce -> exp
+function adminPassFingerprint() {
+  return crypto.createHmac('sha256', SIGN_KEY).update('admin-pass:' + ADMIN_PASSWORD).digest('hex').slice(0, 16);
 }
-function killSessions(account) {
-  for (const [tok, sess] of sessions) if (sess.account === account) sessions.delete(tok);
+function newSession(account, name, role, remember, tokenVersion) {
+  const exp = Date.now() + (remember ? REMEMBER_MS : SESSION_MS);
+  const payload = { account, name, role, exp, remember: !!remember, nonce: crypto.randomBytes(12).toString('hex'), tv: tokenVersion || 0 };
+  if (role === 'admin') payload.pv = adminPassFingerprint();
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', SIGN_KEY).update(body).digest('base64url');
+  return { token: 'v1.' + body + '.' + sig, expiresAt: new Date(exp).toISOString(), remember: !!remember };
 }
 // 保密答案归一化后 scrypt 哈希存储，明文不落盘
 function normAnswer(a) { return String(a || '').trim().toLowerCase().replace(/\s+/g, ' '); }
@@ -189,12 +240,32 @@ async function mustChangeGuard(session) {
   const usr = users[session.account];
   return !!(usr && usr.mustChangePassword);
 }
-function getSession(req) {
+async function getSession(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const s = sessions.get(token);
-  if (!s) return null;
-  if (Date.now() > s.exp) { sessions.delete(token); return null; }
-  return { token, ...s };
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1') return null;
+  const sig = crypto.createHmac('sha256', SIGN_KEY).update(parts[1]).digest();
+  const given = Buffer.from(parts[2], 'base64url');
+  if (given.length !== sig.length || !crypto.timingSafeEqual(given, sig)) return null;
+  let p;
+  try { p = JSON.parse(Buffer.from(parts[1], 'base64url').toString()); } catch (e) { return null; }
+  if (!p || !p.account || !p.exp || Date.now() > p.exp) return null;
+  if (revokedNonces.has(p.nonce)) return null;
+  const base = { token, account: p.account, name: p.name || '', role: p.role || 'user', exp: p.exp, remember: !!p.remember, nonce: p.nonce };
+  if (base.role === 'admin') {
+    if (!ADMIN_EMAIL || base.account !== ADMIN_EMAIL) return null;
+    if (p.pv !== adminPassFingerprint()) return null;
+    const profile = await getAdminProfile();
+    if ((p.tv || 0) !== (profile.tokenVersion || 0)) return null;
+    return { ...base, name: profile.name };
+  }
+  const { users } = await loadUsers();
+  const usr = users[base.account];
+  if (!usr) return null;
+  // 封禁优先返回 banned 会话：3 秒心跳 /api/me 据此弹全屏封禁遮罩；其余接口均校验 banned 拿不到数据。
+  if (usr.banned) return { ...base, name: usr.nick || base.name, banned: true, banReason: usr.banReason || '' };
+  if ((p.tv || 0) !== (usr.tokenVersion || 0)) return null;
+  return { ...base, name: usr.nick || base.name };
 }
 
 function readBody(req, limit) {
@@ -280,7 +351,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/weather') return send(res, await weather(ip));
 
     if (u.pathname === '/api/me') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s) return send(res, { guest: true });
       if (s.banned) return send(res, { guest: true, banned: true, banReason: s.banReason || '' });
       let createdAt = null;
@@ -292,13 +363,11 @@ const server = http.createServer(async (req, res) => {
         const adminProfile = await getAdminProfile();
         avatar = adminProfile.avatar || null;
         name = adminProfile.name;
-        const storedSession = sessions.get(s.token);
-        if (storedSession) storedSession.name = name;
       }
       if (s.role !== 'admin') {
         const { users } = await loadUsers();
         const usr = users[s.account];
-        if (!usr) { sessions.delete(s.token); return send(res, { guest: true }); }
+        if (!usr) return send(res, { guest: true });
         if (usr.banned) return send(res, { guest: true, banned: true, banReason: usr.banReason || '' });
         createdAt = usr.createdAt || null;
         canAccessHiddenPage = usr.canAccessHiddenPage === true;
@@ -314,7 +383,7 @@ const server = http.createServer(async (req, res) => {
 
     // 头像上传/删除：POST {avatar: dataUrl} 保存，POST {avatar: null} 或 DELETE 删除恢复默认
     if (u.pathname === '/api/avatar' && (req.method === 'POST' || req.method === 'DELETE')) {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s) return send(res, { error: '请先登录' }, 401);
       if (s.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: s.banReason || '' }, 403);
       const b = req.method === 'DELETE' ? { avatar: null } : await readBody(req, 400000);
@@ -329,7 +398,7 @@ const server = http.createServer(async (req, res) => {
         const { about, sha } = await loadAbout();
         about.adminAvatar = avatar || '';
         await saveAbout(about, sha);
-        adminProfileCache = { avatar: about.adminAvatar, name: String(about.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName };
+        adminProfileCache = { avatar: about.adminAvatar, name: String(about.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName, tokenVersion: about.adminTokenVersion || 0 };
         return send(res, { ok: true, avatar });
       }
       const { users, sha } = await loadUsers();
@@ -343,7 +412,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (u.pathname === '/api/profile' && req.method === 'POST') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s) return send(res, { error: '请先登录' }, 401);
       const b = await readBody(req);
       const rawNick = String(b.nick || b.nickname || '').trim();
@@ -353,8 +422,7 @@ const server = http.createServer(async (req, res) => {
         const { about, sha } = await loadAbout();
         about.adminName = rawNick;
         await saveAbout(about, sha);
-        adminProfileCache = { avatar: about.adminAvatar || '', name: rawNick };
-        for (const sess of sessions.values()) if (sess.role === 'admin') sess.name = rawNick;
+        adminProfileCache = { avatar: about.adminAvatar || '', name: rawNick, tokenVersion: about.adminTokenVersion || 0 };
         return send(res, { ok: true, account: s.account, name: rawNick, role: s.role });
       }
       const nick = rawNick.slice(0, 24);
@@ -364,12 +432,11 @@ const server = http.createServer(async (req, res) => {
       if (users[s.account].mustChangePassword) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
       users[s.account].nick = nick;
       await saveUsers(users, sha);
-      for (const sess of sessions.values()) if (sess.account === s.account) sess.name = nick;
       return send(res, { ok: true, account: s.account, name: nick, role: s.role });
     }
 
     if (u.pathname === '/api/password' && req.method === 'POST') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s) return send(res, { error: '请先登录' }, 401);
       if (s.role === 'admin') return send(res, { error: '管理员密码不在此修改，请在 Altare 环境变量 ADMIN_PASSWORD 中修改' }, 400);
       if (tooManyFails(ip)) return send(res, { error: '尝试次数太多，10 分钟后再试' }, 429);
@@ -387,15 +454,16 @@ const server = http.createServer(async (req, res) => {
       if (usr.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: usr.banReason || '' }, 403);
       usr.pass = hashPass(newPass);
       usr.mustChangePassword = false;
+      usr.tokenVersion = (usr.tokenVersion || 0) + 1; // 旧令牌全部失效
       await saveUsers(users, sha);
       fails.delete(ip);
-      // 改密后注销该账号的其他会话，保留当前会话
-      for (const [tok, sess] of sessions) if (sess.account === s.account && tok !== s.token) sessions.delete(tok);
-      return send(res, { ok: true });
+      // 给当前设备发新令牌保持登录，其他设备旧令牌随 tokenVersion 递增失效
+      const sess = newSession(s.account, usr.nick || s.name, usr.role || 'user', s.remember, usr.tokenVersion);
+      return send(res, { ok: true, ...sess });
     }
 
     if (u.pathname === '/api/security-question' && req.method === 'POST') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s) return send(res, { error: '请先登录' }, 401);
       if (s.role === 'admin') return send(res, { error: '管理员账号不设置保密问题，密码在 Altare 环境变量 ADMIN_PASSWORD 中管理' }, 400);
       if (tooManyFails(ip)) return send(res, { error: '尝试次数太多，10 分钟后再试' }, 429);
@@ -457,40 +525,47 @@ const server = http.createServer(async (req, res) => {
       if (!usr) return send(res, { error: '账号不存在' }, 404);
       usr.pass = hashPass(newPass);
       usr.mustChangePassword = false;
+      usr.tokenVersion = (usr.tokenVersion || 0) + 1; // 重置后旧令牌全部失效
       await saveUsers(users, sha);
       resetTokens.delete(String(b.resetToken || ''));
-      killSessions(rec.account); // 重置后注销该账号全部旧会话
       logAuth(req, ip, rec.account, '找回密码重置');
       return send(res, { ok: true });
     }
 
     if (u.pathname === '/api/about' && req.method === 'GET') {
       const { about } = await loadAbout();
-      return send(res, about);
+      const { adminTokenVersion, ...pub } = about;
+      return send(res, pub);
     }
 
     if (u.pathname === '/api/about' && (req.method === 'PUT' || req.method === 'POST')) {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
       const b = await readBody(req);
       const { about: existing, sha } = await loadAbout();
       const about = {
         adminAvatar: existing.adminAvatar || '',
         adminName: String(existing.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName,
-      }; // 头像/管理员昵称不走关于页编辑，避免被覆盖
+        adminTokenVersion: existing.adminTokenVersion || 0,
+      }; // 头像/管理员昵称/令牌版本不走关于页编辑，避免被覆盖
       for (const k of Object.keys(ABOUT_DEFAULT)) {
-        if (k === 'adminAvatar' || k === 'adminName') continue;
+        if (k === 'adminAvatar' || k === 'adminName' || k === 'adminTokenVersion') continue;
         const v = String(b[k] || '').trim().slice(0, k === 'intro' ? 500 : 120);
         about[k] = v || ABOUT_DEFAULT[k];
       }
       await saveAbout(about, sha);
-      adminProfileCache = { avatar: about.adminAvatar, name: about.adminName };
-      return send(res, about);
+      adminProfileCache = { avatar: about.adminAvatar, name: about.adminName, tokenVersion: about.adminTokenVersion };
+      const { adminTokenVersion, ...pub } = about;
+      return send(res, pub);
     }
 
     if (u.pathname === '/api/logout' && req.method === 'POST') {
-      const s = getSession(req);
-      if (s) sessions.delete(s.token);
+      const s = await getSession(req);
+      if (s && s.nonce) {
+        revokedNonces.set(s.nonce, s.exp);
+        const now = Date.now();
+        for (const [nonce, exp] of revokedNonces) if (exp < now) revokedNonces.delete(nonce);
+      }
       return send(res, { ok: true });
     }
 
@@ -507,9 +582,9 @@ const server = http.createServer(async (req, res) => {
       if (!sec) return send(res, { error: '保密问题和答案要么都填、要么都不填' }, 400);
       const { users, sha } = await loadUsers();
       if (users[account]) return send(res, { error: '账号已被注册，换一个或直接登录' }, 400);
-      users[account] = { nick, pass: hashPass(pass), role: 'user', banned: false, banReason: '', canAccessHiddenPage: false, mustChangePassword: false, securityQuestion: sec.question, securityAnswerHash: sec.answerHash, createdAt: new Date().toISOString() };
+      users[account] = { nick, pass: hashPass(pass), role: 'user', banned: false, banReason: '', canAccessHiddenPage: false, mustChangePassword: false, securityQuestion: sec.question, securityAnswerHash: sec.answerHash, tokenVersion: 0, createdAt: new Date().toISOString() };
       await saveUsers(users, sha);
-      const sess = newSession(account, nick, 'user', b.remember !== false);
+      const sess = newSession(account, nick, 'user', b.remember !== false, 0);
       logAuth(req, ip, account, '注册');
       return send(res, { ...sess, account, name: nick, role: 'user', avatar: null, canAccessHiddenPage: false, mustChangePassword: false, hasSecurityQuestion: !!sec.answerHash, securityQuestion: sec.question });
     }
@@ -523,7 +598,7 @@ const server = http.createServer(async (req, res) => {
       if (ADMIN_EMAIL && ADMIN_PASSWORD && account === ADMIN_EMAIL && safeEqual(pass, ADMIN_PASSWORD)) {
         fails.delete(ip);
         const adminProfile = await getAdminProfile();
-        const sess = newSession(account, adminProfile.name, 'admin', b.remember !== false);
+        const sess = newSession(account, adminProfile.name, 'admin', b.remember !== false, adminProfile.tokenVersion || 0);
         logAuth(req, ip, account, '管理员登录');
         return send(res, { ...sess, account, name: adminProfile.name, role: 'admin', avatar: adminProfile.avatar || null, canAccessHiddenPage: true, mustChangePassword: false, hasSecurityQuestion: false, securityQuestion: '' });
       }
@@ -536,13 +611,13 @@ const server = http.createServer(async (req, res) => {
       if (usr.banned) return send(res, { error: '账号已被禁用，请联系管理员', banned: true, banReason: usr.banReason || '' }, 403);
       fails.delete(ip);
       const name = usr.nick || account.split('@')[0];
-      const sess = newSession(account, name, usr.role || 'user', b.remember !== false);
+      const sess = newSession(account, name, usr.role || 'user', b.remember !== false, usr.tokenVersion || 0);
       logAuth(req, ip, account, '登录');
       return send(res, { ...sess, account, name, role: usr.role || 'user', avatar: usr.avatar || null, canAccessHiddenPage: usr.canAccessHiddenPage === true, mustChangePassword: !!usr.mustChangePassword, hasSecurityQuestion: !!usr.securityAnswerHash, securityQuestion: usr.securityQuestion || '' });
     }
 
     if (u.pathname === '/api/admin/users') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
       const { users } = await loadUsers();
       return send(res, Object.entries(users).map(([account, v]) => ({
@@ -551,13 +626,13 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (u.pathname === '/api/admin/logs') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
       return send(res, authLogs);
     }
 
     if (u.pathname === '/api/admin/ban' && req.method === 'POST') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
       const b = await readBody(req);
       const account = String(b.account || b.name || '').trim().toLowerCase();
@@ -565,15 +640,15 @@ const server = http.createServer(async (req, res) => {
       if (!users[account]) return send(res, { error: '用户不存在' }, 404);
       users[account].banned = b.banned !== undefined ? !!b.banned : !users[account].banned;
       users[account].banReason = users[account].banned ? String(b.reason || '').trim().slice(0, 200) : '';
+      if (users[account].banned) users[account].tokenVersion = (users[account].tokenVersion || 0) + 1;
       await saveUsers(users, sha);
-      // 封禁：不直接删会话而是标记失效，3 秒心跳 /api/me 返回 banned，前端弹全屏封禁遮罩后清令牌；
-      // 其余接口均校验 banned/mustChange，标记会话拿不到任何数据。
-      for (const sess of sessions.values()) if (sess.account === account) { sess.banned = users[account].banned; sess.banReason = users[account].banReason; }
+      // 封禁：tokenVersion 递增使旧令牌失效；验签时封禁优先返回 banned，3 秒心跳 /api/me 据此弹全屏遮罩；
+      // 解封后旧令牌仍因版本不符失效，用户需重新登录。
       return send(res, { ok: true, account, banned: users[account].banned, banReason: users[account].banReason });
     }
 
     if (u.pathname === '/api/admin/reset-password' && req.method === 'POST') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
       const b = await readBody(req);
       const account = String(b.account || '').trim().toLowerCase();
@@ -587,15 +662,15 @@ const server = http.createServer(async (req, res) => {
       if (!users[account]) return send(res, { error: '用户不存在' }, 404);
       users[account].pass = hashPass(tempPass);
       users[account].mustChangePassword = true;
+      users[account].tokenVersion = (users[account].tokenVersion || 0) + 1; // 旧令牌全部失效
       await saveUsers(users, sha);
-      killSessions(account); // 旧会话全部注销，用户用临时密码重新登录后强制改密
       logAuth(req, ip, account, '管理员重置密码');
       // 临时密码只在本次响应里展示给管理员一次，服务端不保存明文
       return send(res, { ok: true, account, tempPass, generated, mustChangePassword: true });
     }
 
     if (u.pathname === '/api/admin/hidden-permission' && req.method === 'POST') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
       const b = await readBody(req);
       const account = String(b.account || '').trim().toLowerCase();
@@ -607,7 +682,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (u.pathname === '/api/hidden/messages' && req.method === 'GET') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s) return send(res, { error: '请先登录' }, 401);
       if (await mustChangeGuard(s)) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
       if (!(await canAccessHidden(s))) return send(res, { error: '你没有访问该专属页面的权限' }, 403);
@@ -616,7 +691,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (u.pathname === '/api/hidden/messages' && req.method === 'POST') {
-      const s = getSession(req);
+      const s = await getSession(req);
       if (!s) return send(res, { error: '请先登录' }, 401);
       if (await mustChangeGuard(s)) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
       if (!(await canAccessHidden(s))) return send(res, { error: '你没有访问该专属页面的权限' }, 403);
@@ -647,3 +722,16 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.listen(PORT, () => console.log('listening on ' + PORT + (ADMIN_EMAIL ? ' (admin email configured)' : ' (ADMIN_EMAIL not set)')));
+// 启动迁移：把旧明文数据文件加密回写到公开仓库；任一失败只记日志，下次写入时仍会自动加密。
+(async () => {
+  try {
+    const u = await loadUsers();
+    if (!u.encrypted && Object.keys(u.users).length) { await saveUsers(u.users, u.sha); console.log('[migrate] users.json encrypted'); }
+    const a = await loadAbout();
+    if (!a.encrypted && a.sha !== null || (!a.encrypted && !process.env.GITHUB_TOKEN && fs.existsSync(LOCAL_ABOUT))) {
+      await saveAbout(a.about, a.sha); console.log('[migrate] about.json encrypted');
+    }
+    const h = await loadHiddenMessages();
+    if (!h.encrypted && h.messages.length) { await saveHiddenMessages(h.messages, h.sha); console.log('[migrate] hidden-messages.json encrypted'); }
+  } catch (e) { console.warn('[migrate] skipped:', e.message); }
+})();
