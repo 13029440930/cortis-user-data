@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>个人聚合资源云站</title>
+<title>云站</title>
 <style>
   :root{
     --ink:#1d1d1f; --muted:#6e6e73; --line:#d2d2d7; --blue:#0066cc;
@@ -525,6 +525,78 @@
     .love-stats,.love-count,.love-album,.love-two{grid-template-columns:1fr 1fr}
   }
 
+  /* ================= 第五版：记住设备 / 保密问题 / 找回密码 / 强制改密 / 封禁 / 动态标题 ================= */
+  .modal{max-height:calc(100vh - 32px);overflow-y:auto}
+  .remember-row{display:flex;align-items:center;gap:8px;margin:-2px 0 14px;font-size:14px;color:var(--ink);text-align:left;cursor:pointer;user-select:none}
+  .remember-row input{width:16px;height:16px;margin:0;accent-color:#0071e3;cursor:pointer}
+  .remember-row small{color:var(--muted);font-size:12px;margin-left:auto}
+  .modal.reg .remember-row{display:none}
+  .sec-q{margin:4px 0 12px;padding:12px 14px 2px;border:1px dashed #d2d2d7;border-radius:14px;text-align:left}
+  .sec-q .sec-title{font-size:13px;color:var(--muted);margin-bottom:8px}
+  select.field{appearance:auto;-webkit-appearance:menulist;color:var(--ink);cursor:pointer}
+  .modal .row a{cursor:pointer}
+
+  /* 独立弹窗（找回密码 / 管理员重置密码 / 封禁理由）：复用登录弹窗遮罩风格 */
+  .v5-bg{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;
+      background:rgba(0,0,0,.38);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+      opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s linear .28s}
+  .v5-bg.show{opacity:1;visibility:visible;transition:opacity .28s ease}
+  .v5-dialog{position:relative;width:460px;max-width:100%;max-height:calc(100vh - 32px);overflow-y:auto;background:#fff;border-radius:26px;padding:40px 40px 32px;
+      text-align:center;box-shadow:0 40px 100px rgba(0,0,0,.35);color:var(--ink);transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+  .v5-bg.show .v5-dialog{transform:none}
+  .v5-dialog .close{position:absolute;right:18px;top:16px;width:30px;height:30px;border-radius:50%;background:#f5f5f7;color:#86868b;font-size:18px;line-height:30px;cursor:pointer;user-select:none}
+  .v5-dialog h3{font-size:26px;font-weight:700;letter-spacing:-.01em}
+  .v5-dialog .why{margin-top:8px;font-size:14px;color:var(--muted);line-height:1.6}
+  .v5-dialog .logo{width:56px;height:56px;margin:0 auto 18px;border-radius:16px;background:#1d1d1f;display:flex;align-items:center;justify-content:center}
+  .v5-dialog .logo svg{width:30px;height:30px}
+  .v5-dialog .fp-tabs{margin:20px auto 18px;display:inline-flex;background:#f5f5f7;border-radius:980px;padding:3px}
+  .v5-dialog .fp-tabs span{padding:7px 18px;border-radius:980px;font-size:14px;color:var(--muted);cursor:pointer}
+  .v5-dialog .fp-tabs span.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.10);font-weight:500}
+  .v5-dialog .fp-label{display:block;text-align:left;font-size:13px;color:var(--muted);margin:0 0 6px 4px}
+  .v5-dialog .fp-question{margin:0 0 12px;padding:14px 16px;border-radius:12px;background:#f5f5f7;text-align:left;font-size:15px}
+  .v5-dialog .fp-question b{font-weight:600}
+  .v5-dialog .submit{border:0;cursor:pointer;font-family:inherit}
+  .v5-dialog .msg{display:none;margin-top:12px;font-size:13px;color:#b25000}
+  .v5-dialog .msg.show{display:block}
+  .v5-dialog .msg.ok{color:#1d7a34}
+  .v5-dialog .fp-back{display:inline-block;margin-top:16px;font-size:14px;color:var(--blue);cursor:pointer}
+  .admin-contact-box{margin-top:18px;min-height:96px;border:1px dashed #b9b9c0;border-radius:14px;display:flex;align-items:center;justify-content:center;
+      color:#86868b;font-size:14px;background:#fafafa}
+  .fp-admin-text{font-size:17px;font-weight:600;margin-top:8px}
+  .v5-dialog textarea.field{height:96px;padding:12px 16px;resize:vertical}
+  .v5-dialog .btn-row{margin-top:8px;display:flex;gap:12px;justify-content:center}
+  .force-bg{z-index:80}
+  .force-bg .v5-dialog .close{display:none}
+
+  /* 管理后台：操作列 */
+  .op-cell{display:flex;gap:6px;align-items:center}
+  .op-btn{padding:5px 12px;border-radius:980px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .op-btn:hover{border-color:#0071e3;color:#0071e3}
+  .op-btn.danger{color:#c0392b;border-color:#f0c9c4}
+  .op-btn.danger:hover{border-color:#c0392b}
+  .st-banned{color:#c0392b;font-weight:600}
+  .st-reason{display:block;font-size:11px;color:#86868b;font-weight:400;max-width:160px;white-space:normal}
+  .st-must{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:980px;background:#fff4e5;color:#b25000;font-size:11px}
+
+  /* 账号封禁：全屏红色警示遮罩（最高层级，盖住网站全部页面） */
+  #ban-overlay{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;text-align:center;color:#fff;
+      background:radial-gradient(ellipse at center, #8e0f1a 0%, #5a0710 45%, #2a0206 100%);
+      animation:banBreath 2.4s ease-in-out infinite;cursor:default;user-select:none;overflow:hidden}
+  #ban-overlay.show{display:flex}
+  #ban-overlay::before{content:"";position:absolute;inset:0;pointer-events:none;
+      background:radial-gradient(ellipse at center, rgba(255,60,70,.22) 0%, rgba(255,60,70,0) 60%);
+      animation:banGlow 2.4s ease-in-out infinite}
+  @keyframes banBreath{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
+  @keyframes banGlow{0%,100%{opacity:.35}50%{opacity:1}}
+  #ban-overlay .ban-inner{position:relative;z-index:1;padding:24px;max-width:92vw}
+  #ban-overlay .ban-top{font-size:13px;letter-spacing:.28em;color:rgba(255,255,255,.72);text-transform:none;margin-bottom:34px}
+  #ban-overlay .ban-lock{width:128px;height:128px;margin:0 auto 30px;display:block;filter:drop-shadow(0 0 26px rgba(255,120,120,.45))}
+  #ban-overlay .ban-title{font-size:52px;font-weight:800;letter-spacing:.06em;line-height:1.2;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+  #ban-overlay .ban-sub{margin-top:18px;font-size:22px;color:rgba(255,255,255,.86);letter-spacing:.08em}
+  #ban-overlay .ban-reason{margin-top:22px;font-size:14px;color:rgba(255,255,255,.66)}
+  #ban-overlay .ban-count{margin-top:40px;font-size:12px;letter-spacing:.2em;color:rgba(255,255,255,.5)}
+  html.banned-lock, html.banned-lock body{overflow:hidden !important;height:100%}
+  @media (max-width:640px){ #ban-overlay .ban-title{font-size:34px} #ban-overlay .ban-sub{font-size:17px} #ban-overlay .ban-lock{width:96px;height:96px} }
 </style>
 </head>
 <body class="">
@@ -820,7 +892,7 @@
 <div id="view-sub" class="view subpage"></div>
 
 <footer class="site-foot">
-  <div class="wrap"><span>个人聚合资源云站 · 第四版（个人中心 / 管理后台 / 趣味工具合集 / 123 云盘跳转 / 隐藏纪念页）</span><span>公益轮播内容每日更新 · 天气由 IP 定位自动获取</span></div>
+  <div class="wrap"><span>个人聚合资源云站 · 第五版（个人中心 / 管理后台 / 趣味工具合集 / 123 云盘跳转 / 隐藏纪念页）</span><span>公益轮播内容每日更新 · 天气由 IP 定位自动获取</span></div>
 </footer>
 
 
@@ -848,11 +920,138 @@
     <input class="field" id="f-account" type="text" placeholder="手机号 / 邮箱 / 用户名" autocomplete="username">
     <div class="reg-only"><input class="field" id="f-nick" type="text" placeholder="昵称" autocomplete="nickname"></div>
     <div class="pw-wrap"><input class="field" id="f-pw" type="password" placeholder="密码" autocomplete="current-password"><span class="toggle">显示</span></div>
+    <label class="remember-row login-only" for="f-remember"><input type="checkbox" id="f-remember" checked><span>记住这台设备</span><small>30 天内免登录</small></label>
     <div class="reg-only"><input class="field" id="f-pw2" type="password" placeholder="确认密码" autocomplete="new-password"></div>
+    <div class="reg-only sec-q">
+      <div class="sec-title">保密问题（选填，用于忘记密码时自助重置；不填也可注册）</div>
+      <select class="field" id="f-question" aria-label="保密问题">
+        <option value="">不设置保密问题（选填）</option>
+        <option value="我的小学名字">我的小学名字</option>
+        <option value="第一只宠物名字">第一只宠物名字</option>
+        <option value="最喜欢的老师">最喜欢的老师</option>
+        <option value="__custom__">自定义输入问题</option>
+      </select>
+      <input class="field" id="f-question-custom" type="text" placeholder="请输入自定义保密问题" maxlength="50" style="display:none" autocomplete="off">
+      <input class="field" id="f-answer" type="text" placeholder="保密答案（选填）" maxlength="50" autocomplete="off">
+    </div>
     <button class="submit" type="button">登录</button>
     <div class="msg"></div>
     <div class="row"><a class="forgot">忘记密码？</a><a class="to-reg">还没有账号？立即注册 ›</a></div>
     <div class="shared"><b>管理员与用户共用此登录入口</b><br>登录后由后台自动识别身份：普通用户可进入个人中心，管理员还可进入管理后台。身份由后台自动识别。</div>
+  </div>
+</div>
+
+
+<!-- ================= 找回密码弹窗 ================= -->
+<div class="v5-bg" id="fp-bg" role="dialog" aria-modal="true" aria-labelledby="fp-title">
+  <div class="v5-dialog" id="fp-dialog">
+    <div class="close" id="fp-close">×</div>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.2 4.9 4.9 0 0 1 17.5 18z"/></svg></div>
+    <h3 id="fp-title">找回密码</h3>
+    <div class="why">可通过注册时设置的保密问题自助重置，或联系站点管理员处理</div>
+    <div class="fp-tabs"><span class="on" data-fptab="question">保密问题自助重置</span><span data-fptab="admin">联系管理员重置</span></div>
+
+    
+    <div class="fp-pane" id="fp-pane-question">
+      <div class="fp-step" id="fp-step-account">
+        <label class="fp-label" for="fp-account">账号</label>
+        <input class="field" id="fp-account" type="text" placeholder="请输入要找回密码的账号" autocomplete="username">
+        <button class="submit" type="button" id="fp-next">下一步</button>
+      </div>
+      <div class="fp-step" id="fp-step-answer" style="display:none">
+        <div class="fp-question">账号 <b id="fp-acc-show"></b> 的保密问题：<br><b id="fp-question-show"></b></div>
+        <label class="fp-label" for="fp-answer">保密答案</label>
+        <input class="field" id="fp-answer" type="text" placeholder="请输入保密答案" autocomplete="off">
+        <button class="submit" type="button" id="fp-verify">验证答案</button>
+      </div>
+      <div class="fp-step" id="fp-step-reset" style="display:none">
+        <label class="fp-label" for="fp-new">新密码</label>
+        <input class="field" id="fp-new" type="password" placeholder="请输入新密码（至少 6 位）" autocomplete="new-password">
+        <label class="fp-label" for="fp-new2">确认新密码</label>
+        <input class="field" id="fp-new2" type="password" placeholder="请再次输入新密码" autocomplete="new-password">
+        <button class="submit" type="button" id="fp-reset">确认重置密码</button>
+      </div>
+      <div class="fp-step" id="fp-step-done" style="display:none">
+        <div class="fp-question" id="fp-done-text">密码已重置，请使用新密码登录。</div>
+        <button class="submit" type="button" id="fp-done-login">返回登录</button>
+      </div>
+      <div class="msg" id="fp-msg"></div>
+    </div>
+
+    
+    <div class="fp-pane" id="fp-pane-admin" style="display:none">
+      <div class="fp-admin-text">如需重置密码，请联系站点管理员处理</div>
+      <div class="admin-contact-box" id="admin-contact-box">管理员联系方式暂未公开</div>
+    </div>
+
+    <div><a class="fp-back" id="fp-back-login">‹ 返回登录</a></div>
+  </div>
+</div>
+
+<!-- ================= 强制修改密码弹窗（管理员重置密码后，下次登录必须先改密） ================= -->
+<div class="v5-bg force-bg" id="force-bg" role="dialog" aria-modal="true" aria-labelledby="force-title">
+  <div class="v5-dialog">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.2 4.9 4.9 0 0 1 17.5 18z"/></svg></div>
+    <h3 id="force-title">请先修改密码</h3>
+    <div class="why">管理员已为你的账号重置密码。为了账号安全，请先使用临时密码修改为新密码，修改完成前无法继续使用本站。</div>
+    <div style="margin-top:20px">
+      <label class="fp-label" for="force-old">临时密码（旧密码）</label>
+      <input class="field" id="force-old" type="password" placeholder="请输入管理员提供的临时密码" autocomplete="current-password">
+      <label class="fp-label" for="force-new">新密码</label>
+      <input class="field" id="force-new" type="password" placeholder="请输入新密码（至少 6 位）" autocomplete="new-password">
+      <label class="fp-label" for="force-new2">确认新密码</label>
+      <input class="field" id="force-new2" type="password" placeholder="请再次输入新密码" autocomplete="new-password">
+      <button class="submit" type="button" id="force-submit">修改密码并继续</button>
+      <div class="msg" id="force-msg"></div>
+      <div><a class="fp-back" id="force-logout">退出登录</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 管理后台 · 重置密码 / 封禁理由 弹窗 ================= -->
+<div class="v5-bg" id="adm-reset-bg" role="dialog" aria-modal="true">
+  <div class="v5-dialog">
+    <div class="close" data-adm-close>×</div>
+    <h3>重置密码</h3>
+    <div class="why">为账号 <b id="adm-reset-account"></b> 设置临时密码。该账号下次登录后需要强制修改密码。</div>
+    <div style="margin-top:20px">
+      <label class="fp-label" for="adm-reset-pw">临时密码</label>
+      <input class="field" id="adm-reset-pw" type="text" placeholder="请输入临时密码（至少 6 位）" autocomplete="off">
+      <label class="fp-label" for="adm-reset-pw2">确认临时密码</label>
+      <input class="field" id="adm-reset-pw2" type="text" placeholder="请再次输入临时密码" autocomplete="off">
+      <button class="submit" type="button" id="adm-reset-submit">确认重置</button>
+      <div class="msg" id="adm-reset-msg"></div>
+    </div>
+  </div>
+</div>
+<div class="v5-bg" id="adm-ban-bg" role="dialog" aria-modal="true">
+  <div class="v5-dialog">
+    <div class="close" data-adm-close>×</div>
+    <h3>封禁账号</h3>
+    <div class="why">封禁账号 <b id="adm-ban-account"></b> 后，该账号无法登录，已登录的会话会在状态检测时被终止。</div>
+    <div style="margin-top:20px">
+      <label class="fp-label" for="adm-ban-reason">封禁理由</label>
+      <textarea class="field" id="adm-ban-reason" maxlength="200" placeholder="请填写封禁理由（选填）"></textarea>
+      <button class="submit" type="button" id="adm-ban-submit" style="background:#c0392b">确认封禁</button>
+      <div class="msg" id="adm-ban-msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 账号封禁全屏警示遮罩 -->
+<div id="ban-overlay" role="alertdialog" aria-modal="true" aria-live="assertive" aria-labelledby="ban-title">
+  <div class="ban-inner">
+    <div class="ban-top">会话已终止 · 检测到账号状态异常</div>
+    <svg class="ban-lock" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M7 10.5V7.5a5 5 0 0 1 10 0v3"/>
+      <rect x="4" y="10.5" width="16" height="11" rx="2.2" fill="rgba(255,255,255,.10)"/>
+      <circle cx="12" cy="15.4" r="1.5" fill="#fff" stroke="none"/>
+      <path d="M12 16.6v2.2"/>
+    </svg>
+    <div class="ban-title" id="ban-title">您的账号已被封禁</div>
+    <div class="ban-sub">请联系管理员进行处理</div>
+    <div class="ban-reason" id="ban-reason"></div>
+    <div class="ban-count">3 秒后返回首页</div>
   </div>
 </div>
 
@@ -2120,25 +2319,31 @@ return {QRCode: __m['index'], QRErrorCorrectLevel: __m['QRErrorCorrectLevel']};
 
    /* 登录状态：身份与隐藏页权限只由后端接口返回（/api/login、/api/register、/api/me），
 前端不自行判定管理员或隐藏页权限；token 沿用 cloudsite_token，老登录态可延续。 */
-var AUTH = { loggedIn:false, role:'guest', nickname:'', avatar:null, account:'', canAccessHiddenPage:false};
+var AUTH = { loggedIn:false, role:'guest', nickname:'', avatar:null, account:'', canAccessHiddenPage:false, mustChangePassword:false, hasSecurityQuestion:false, securityQuestion:''};
 var pendingRoute = null; /* 游客被拦截时想去的页面，登录成功后跳转 */
 var authChecked = false; /* /api/me 恢复登录态完成前，受限路由先等待 */
-function token(){ try { return localStorage.getItem('cloudsite_token') || '';} catch(e){ return '';}}
-function setToken(t){ try { t? localStorage.setItem('cloudsite_token', t): localStorage.removeItem('cloudsite_token');} catch(e){}}
+/* 令牌存储：勾选记住设备存 localStorage（30 天），不勾选存 sessionStorage（关标签页即清）；
+只存令牌不存密码。兼容旧版 cloudsite_token，老登录态不掉线。 */
+function token(){ try { return sessionStorage.getItem('session_token') || localStorage.getItem('remember_token') || localStorage.getItem('cloudsite_token') || '';} catch(e){ return '';}}
+function setToken(t, remember){ try {
+localStorage.removeItem('remember_token'); localStorage.removeItem('cloudsite_token'); sessionStorage.removeItem('session_token');
+if(t){ if(remember === false) sessionStorage.setItem('session_token', t); else localStorage.setItem('remember_token', t); }
+} catch(e){}}
 function api(path, opts){
 opts = opts || {};
 opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
 if(token()) opts.headers.Authorization = 'Bearer ' + token();
 return fetch(path, opts).then(function(r){
 return r.json().catch(function(){ return {};}).then(function(j){
-if(!r.ok) throw new Error(j.error || '请求失败，稍后再试');
+if(!r.ok){ var e = new Error(j.error || '请求失败，稍后再试'); e.banned = !!j.banned; e.banReason = j.banReason || ''; e.mustChangePassword = !!j.mustChangePassword; throw e; }
 return j;
 });
 });
 }
 function setAuth(j){
-AUTH = { loggedIn:true, role:j.role || 'user', nickname:j.name || j.account || '', account:j.account || '', avatar:null, canAccessHiddenPage: j.canAccessHiddenPage === true};
+AUTH = { loggedIn:true, role:j.role || 'user', nickname:j.name || j.account || '', account:j.account || '', avatar:null, canAccessHiddenPage: j.canAccessHiddenPage === true, mustChangePassword: !!j.mustChangePassword, hasSecurityQuestion: !!j.hasSecurityQuestion, securityQuestion: j.securityQuestion || ''};
 applyAuthUI();
+if(AUTH.mustChangePassword) openForce();
 }
 
 function isLogged(){ return AUTH.loggedIn; }
@@ -2177,8 +2382,9 @@ function isLogged(){ return AUTH.loggedIn; }
    function logout(){
 api('/api/logout', {method:'POST'}).catch(function(){});
 setToken('');
-AUTH = { loggedIn:false, role:'guest', nickname:'', avatar:null, account:'', canAccessHiddenPage:false};
+AUTH = { loggedIn:false, role:'guest', nickname:'', avatar:null, account:'', canAccessHiddenPage:false, mustChangePassword:false, hasSecurityQuestion:false, securityQuestion:''};
 pendingRoute = null;
+closeForce();
 applyAuthUI();
 var h = route();
 if(h === '/profile' || h === '/admin' || h === '/hidden' || h.indexOf('/tools/') === 0) location.hash = '#/';
@@ -2293,6 +2499,8 @@ else renderRoute();
 
   function renderRoute(){
      var h = route();
+ setTimeout(updateDocTitle, 0);
+ if(AUTH.loggedIn && AUTH.mustChangePassword && !isHome()){ history.replaceState(null, '', '#/'); showHome(); openForce(); return; }
  if(!authChecked && token() && (h === '/profile' || h === '/admin' || h === '/hidden' || h.indexOf('/hidden/') === 0 || h.indexOf('/tools/') === 0)) return;
  closeDD();
     closeLogin(); /* 切换路由时关闭上一次拦截留下的登录弹窗；受限页面会在下方重新打开 */
@@ -2484,23 +2692,30 @@ var account = document.getElementById('f-account').value.trim();
 var pw = document.getElementById('f-pw').value;
 if(!account){ showMsg('请输入账号'); return;}
 if(!pw){ showMsg('请输入密码'); return;}
-var payload = {account: account, pass: pw};
+var remember = document.getElementById('f-remember').checked;
+var payload = {account: account, pass: pw, remember: remember};
 if(reg){
 var pw2 = document.getElementById('f-pw2').value;
 if(pw.length < 6){ showMsg('密码至少 6 位'); return;}
 if(pw!== pw2){ showMsg('两次输入的密码不一致'); return;}
 payload.nick = document.getElementById('f-nick').value.trim();
 payload.pass2 = pw2;
+var qSel = document.getElementById('f-question').value;
+payload.question = qSel;
+payload.questionCustom = document.getElementById('f-question-custom').value.trim();
+payload.answer = document.getElementById('f-answer').value.trim();
+var qEff = qSel === '__custom__' ? payload.questionCustom : qSel;
+if((qEff && !payload.answer) || (!qEff && payload.answer)){ showMsg('保密问题和答案要么都填、要么都不填'); return; }
 }
 var btn = modal.querySelector('.submit');
 btn.disabled = true; btn.textContent = reg? '注册中…': '登录中…';
 api(reg? '/api/register': '/api/login', {method:'POST', body: JSON.stringify(payload)})
 .then(function(j){
-setToken(j.token);
+setToken(j.token, remember);
 authChecked = true;
 setAuth(j);
 closeLogin();
-['f-account','f-pw','f-pw2','f-nick'].forEach(function(id){ var el = document.getElementById(id); if(el) el.value = '';});
+['f-account','f-pw','f-pw2','f-nick','f-answer','f-question-custom'].forEach(function(id){ var el = document.getElementById(id); if(el) el.value = '';});
 var go = pendingRoute; pendingRoute = null;
 if(go === '/admin' &&!isAdmin()) go = null;
 if(go === '/hidden' &&!canHidden()){ showNotice('你没有访问该专属页面的权限', false); renderRoute(); return;}
@@ -2512,7 +2727,7 @@ location.hash = '#/admin';
 renderRoute();
 }
 })
-.catch(function(e){ showMsg(e.message);})
+.catch(function(e){ if(e.banned){ closeLogin(); showBanOverlay(e.banReason); } else showMsg(e.message);})
 .finally(function(){ btn.disabled = false; btn.textContent = reg? '注册': '登录';});
 });
 ['f-account','f-pw','f-pw2','f-nick'].forEach(function(id){
@@ -2520,7 +2735,7 @@ var el = document.getElementById(id);
 if(el) el.addEventListener('keydown', function(e){ if(e.key === 'Enter') modal.querySelector('.submit').click();});
 });
 var forgotEl = modal.querySelector('.forgot');
-if(forgotEl) forgotEl.addEventListener('click', function(e){ e.preventDefault(); showMsg('忘记密码请联系管理员重置');});
+if(forgotEl) forgotEl.addEventListener('click', function(e){ e.preventDefault(); closeLogin(); openForgot();});
 
 function needLoginFor(kind, reason){
     if(isLogged()) return;
@@ -2633,6 +2848,14 @@ function needLoginFor(kind, reason){
       +     '<div class="form-row"><label for="pf-new">新密码</label><input type="password" id="pf-new" autocomplete="new-password" placeholder="请输入新密码（至少 6 位）"></div>'
       +     '<div class="form-row"><label for="pf-new2">确认新密码</label><input type="password" id="pf-new2" autocomplete="new-password" placeholder="请再次输入新密码"></div>'
       +     '<div class="btn-row"><button class="btn-p" type="submit">修改密码</button></div><div class="fmsg" id="msg-pw"></div></form></div>'
+      +   '<div class="panel"><h2>保密问题</h2><div class="sub-title">' + (isAdmin() ? '管理员账号不设置保密问题，密码在 Altare 环境变量 ADMIN_PASSWORD 中管理' : (AUTH.hasSecurityQuestion ? '已设置：' + esc(AUTH.securityQuestion) + '。可在此更换，需输入当前密码' : '尚未设置。设置后忘记密码可自助重置，需输入当前密码')) + '</div>'
+      +     (isAdmin() ? '' : '<form id="form-sec" autocomplete="off">'
+      +     '<div class="form-row"><label for="pf-question">保密问题</label><select id="pf-question"><option value="我的小学名字">我的小学名字</option><option value="第一只宠物名字">第一只宠物名字</option><option value="最喜欢的老师">最喜欢的老师</option><option value="__custom__">自定义输入问题</option></select></div>'
+      +     '<div class="form-row" id="pf-question-custom-row" style="display:none"><label for="pf-question-custom">自定义问题</label><input type="text" id="pf-question-custom" maxlength="50" placeholder="请输入自定义保密问题"></div>'
+      +     '<div class="form-row"><label for="pf-answer">保密答案</label><input type="text" id="pf-answer" maxlength="50" placeholder="请输入保密答案"></div>'
+      +     '<div class="form-row"><label for="pf-sec-pass">当前密码</label><input type="password" id="pf-sec-pass" autocomplete="current-password" placeholder="请输入当前密码"></div>'
+      +     '<div class="btn-row"><button class="btn-p" type="submit">保存保密问题</button></div><div class="fmsg" id="msg-sec"></div></form>')
+      +   '</div>'
       +   '<div class="panel"><h2>修改头像</h2><div class="sub-title">头像上传即将开放</div>'
       +     '<form id="form-avatar"><div class="form-row"><label for="pf-file">选择图片</label><input type="file" id="pf-file" accept="image/*"></div>'
       +     '<div class="btn-row"><button class="btn-p" type="submit">上传头像</button></div><div class="fmsg" id="msg-avatar"></div>'
@@ -2681,6 +2904,25 @@ function needLoginFor(kind, reason){
         .catch(function(err){ setMsg('msg-pw', err.message); });
     });
 
+    var secForm = document.getElementById('form-sec');
+    if(secForm){
+      var qSel2 = document.getElementById('pf-question');
+      qSel2.addEventListener('change', function(){ document.getElementById('pf-question-custom-row').style.display = qSel2.value === '__custom__' ? '' : 'none'; });
+      secForm.addEventListener('submit', function(e){
+        e.preventDefault();
+        var q = qSel2.value, qc = document.getElementById('pf-question-custom').value.trim();
+        var ans = document.getElementById('pf-answer').value.trim();
+        var cur = document.getElementById('pf-sec-pass').value;
+        if(q === '__custom__' && !qc){ setMsg('msg-sec', '请填写自定义保密问题'); return; }
+        if(!ans){ setMsg('msg-sec', '请填写保密答案'); return; }
+        if(!cur){ setMsg('msg-sec', '请输入当前密码'); return; }
+        api('/api/security-question', {method:'POST', body: JSON.stringify({question: q, questionCustom: qc, answer: ans, pass: cur})})
+          .then(function(j){ AUTH.hasSecurityQuestion = true; AUTH.securityQuestion = j.securityQuestion || (q === '__custom__' ? qc : q);
+            document.getElementById('pf-answer').value = ''; document.getElementById('pf-sec-pass').value = '';
+            setMsg('msg-sec', '保密问题已保存', true); })
+          .catch(function(err){ setMsg('msg-sec', err.message); });
+      });
+    }
     document.getElementById('pf-file').addEventListener('change', function(e){
       var f = e.target.files && e.target.files[0];
       if(!f) return;
@@ -2736,9 +2978,9 @@ function loadUsers(){
 return api('/api/admin/users').then(function(list){
 var tb = document.getElementById('admin-accounts-body'); if(!tb) return list;
 tb.innerHTML = list.length? list.map(function(u){
-return '<tr><td>' + esc(u.account) + '</td><td>' + esc(u.name) + '</td><td>' + esc(u.role === 'admin'? '管理员': '普通用户') + '</td><td>' + (u.banned? '已禁用': '正常') + '</td><td>' + fmtTime(u.createdAt) + '</td>'
+return '<tr><td>' + esc(u.account) + '</td><td>' + esc(u.name) + '</td><td>' + esc(u.role === 'admin'? '管理员': '普通用户') + '</td><td>' + (u.banned? '<span class="st-banned">已封禁</span>' + (u.banReason? '<span class="st-reason">' + esc(u.banReason) + '</span>': ''): '正常') + (u.mustChangePassword? '<span class="st-must">待改密</span>': '') + '</td><td>' + fmtTime(u.createdAt) + '</td>'
 + '<td>' + permSwitchHtml({id: u.account, account: u.account, canAccessHiddenPage: u.canAccessHiddenPage === true}) + '</td>'
-+ '<td><button class="btn-s" type="button" data-ban="' + esc(u.account) + '">' + (u.banned? '恢复': '禁用') + '</button></td></tr>';
++ '<td><div class="op-cell"><button class="op-btn" type="button" data-reset="' + esc(u.account) + '">重置密码</button><button class="op-btn' + (u.banned? '': ' danger') + '" type="button" data-ban="' + esc(u.account) + '" data-banned="' + (u.banned? '1': '') + '">' + (u.banned? '恢复': '封禁') + '</button></div></td></tr>';
 }).join(''): '<tr><td colspan="7">还没有注册用户</td></tr>';
 bindPermSwitches(list);
 return list;
@@ -2770,9 +3012,12 @@ if(st) st.innerHTML = '<div class="stat"><b>' + list.length + '</b><span>注册�
 });
 var accPanel = document.getElementById('admin-accounts');
 if(accPanel) accPanel.addEventListener('click', function(e){
+var rbtn = e.target.closest('[data-reset]');
+if(rbtn){ openAdminReset(rbtn.getAttribute('data-reset'), loadUsers); return; }
 var btn = e.target.closest('[data-ban]'); if(!btn) return;
+if(!btn.getAttribute('data-banned')){ openAdminBan(btn.getAttribute('data-ban'), loadUsers); return; }
 btn.disabled = true;
-api('/api/admin/ban', {method:'POST', body: JSON.stringify({account: btn.getAttribute('data-ban')})})
+api('/api/admin/ban', {method:'POST', body: JSON.stringify({account: btn.getAttribute('data-ban'), banned: false})})
 .then(function(){ return loadUsers();})
 .catch(function(err){ btn.disabled = false; alert(err.message);});
 });
@@ -3423,6 +3668,162 @@ if(msg){ msg.textContent = '保存失败：' + err.message; msg.classList.add('s
 });
 }
 
+  /* ---------- 第五版：找回密码 / 强制改密 / 管理员重置与封禁 / 封禁遮罩 / 动态标题 ---------- */
+  var DEFAULT_TITLE = '云站';
+  var HIDDEN_TITLE_FALLBACK = '情侣专属网站';
+  function updateDocTitle(){
+    var h = route();
+    var onHidden = (h === '/hidden' || h.indexOf('/hidden/') === 0) && !!document.getElementById('love-page');
+    if(!onHidden){ document.title = DEFAULT_TITLE; return; }
+    var a = String(LOVE_INFO.nameA || '').trim(), b = String(LOVE_INFO.nameB || '').trim();
+    document.title = (a && b && a !== '暂未公开' && b !== '暂未公开') ? (a + ' 和 ' + b + ' 的专属网站') : HIDDEN_TITLE_FALLBACK;
+  }
+  function v5Msg(id, t, ok){ var el = document.getElementById(id); if(!el) return; el.textContent = t || ''; el.classList.toggle('show', !!t); el.classList.toggle('ok', !!ok); }
+  function showV5(id){ document.getElementById(id).classList.add('show'); }
+  function hideV5(id){ document.getElementById(id).classList.remove('show'); }
+
+  /* 找回密码 */
+  var fpAccount = '', fpResetToken = '';
+  function fpStep(name){
+    ['account','answer','reset','done'].forEach(function(k){
+      document.getElementById('fp-step-' + k).style.display = k === name ? '' : 'none';
+    });
+    v5Msg('fp-msg', '');
+  }
+  function openForgot(){
+    fpAccount = ''; fpResetToken = '';
+    document.getElementById('fp-account').value = '';
+    document.getElementById('fp-answer').value = '';
+    document.getElementById('fp-new').value = ''; document.getElementById('fp-new2').value = '';
+    document.querySelectorAll('.fp-tabs span').forEach(function(t){ t.classList.toggle('on', t.getAttribute('data-fptab') === 'question'); });
+    document.getElementById('fp-pane-question').style.display = '';
+    document.getElementById('fp-pane-admin').style.display = 'none';
+    fpStep('account');
+    showV5('fp-bg');
+  }
+  function closeForgot(){ hideV5('fp-bg'); }
+  document.querySelectorAll('.fp-tabs span').forEach(function(t){
+    t.addEventListener('click', function(){
+      document.querySelectorAll('.fp-tabs span').forEach(function(x){ x.classList.toggle('on', x === t); });
+      var k = t.getAttribute('data-fptab');
+      document.getElementById('fp-pane-question').style.display = k === 'question' ? '' : 'none';
+      document.getElementById('fp-pane-admin').style.display = k === 'admin' ? '' : 'none';
+    });
+  });
+  document.getElementById('fp-close').addEventListener('click', closeForgot);
+  document.getElementById('fp-back-login').addEventListener('click', function(){ closeForgot(); openLogin(); });
+  document.getElementById('fp-done-login').addEventListener('click', function(){ closeForgot(); openLogin(); });
+  document.getElementById('fp-next').addEventListener('click', function(){
+    var acc = document.getElementById('fp-account').value.trim();
+    if(!acc){ v5Msg('fp-msg', '请输入账号'); return; }
+    api('/api/forgot/question', {method:'POST', body: JSON.stringify({account: acc})})
+      .then(function(j){
+        fpAccount = j.account;
+        document.getElementById('fp-acc-show').textContent = j.account;
+        document.getElementById('fp-question-show').textContent = j.question;
+        fpStep('answer');
+      }).catch(function(e){ v5Msg('fp-msg', e.message); });
+  });
+  document.getElementById('fp-verify').addEventListener('click', function(){
+    var ans = document.getElementById('fp-answer').value.trim();
+    if(!ans){ v5Msg('fp-msg', '请输入保密答案'); return; }
+    api('/api/forgot/verify', {method:'POST', body: JSON.stringify({account: fpAccount, answer: ans})})
+      .then(function(j){ fpResetToken = j.resetToken; document.getElementById('fp-answer').value = ''; fpStep('reset'); })
+      .catch(function(e){ v5Msg('fp-msg', e.message); });
+  });
+  document.getElementById('fp-reset').addEventListener('click', function(){
+    var n1 = document.getElementById('fp-new').value, n2 = document.getElementById('fp-new2').value;
+    if(n1.length < 6){ v5Msg('fp-msg', '新密码至少 6 位'); return; }
+    if(n1 !== n2){ v5Msg('fp-msg', '两次输入的新密码不一致'); return; }
+    api('/api/forgot/reset', {method:'POST', body: JSON.stringify({resetToken: fpResetToken, newPass: n1, newPass2: n2})})
+      .then(function(){ fpResetToken = ''; fpStep('done'); })
+      .catch(function(e){ v5Msg('fp-msg', e.message); });
+  });
+
+  /* 强制改密 */
+  function openForce(){ if(AUTH.loggedIn && AUTH.mustChangePassword) showV5('force-bg'); }
+  function closeForce(){ var el = document.getElementById('force-bg'); if(el) el.classList.remove('show'); }
+  document.getElementById('force-logout').addEventListener('click', function(){ closeForce(); logout(); });
+  document.getElementById('force-submit').addEventListener('click', function(){
+    var oldPw = document.getElementById('force-old').value;
+    var n1 = document.getElementById('force-new').value, n2 = document.getElementById('force-new2').value;
+    if(!oldPw){ v5Msg('force-msg', '请输入临时密码'); return; }
+    if(n1.length < 6){ v5Msg('force-msg', '新密码至少 6 位'); return; }
+    if(n1 !== n2){ v5Msg('force-msg', '两次输入的新密码不一致'); return; }
+    if(n1 === oldPw){ v5Msg('force-msg', '新密码不能与临时密码相同'); return; }
+    api('/api/password', {method:'POST', body: JSON.stringify({oldPass: oldPw, newPass: n1, newPass2: n2})})
+      .then(function(){
+        AUTH.mustChangePassword = false;
+        ['force-old','force-new','force-new2'].forEach(function(id){ document.getElementById(id).value = ''; });
+        closeForce(); renderRoute();
+      }).catch(function(e){ v5Msg('force-msg', e.message); });
+  });
+
+  /* 管理员重置密码 / 封禁理由弹窗 */
+  var admTarget = '', admReload = null;
+  function openAdminReset(account, reload){
+    admTarget = account; admReload = reload;
+    document.getElementById('adm-reset-account').textContent = account;
+    document.getElementById('adm-reset-pw').value = ''; document.getElementById('adm-reset-pw2').value = '';
+    v5Msg('adm-reset-msg', '');
+    showV5('adm-reset-bg');
+  }
+  function openAdminBan(account, reload){
+    admTarget = account; admReload = reload;
+    document.getElementById('adm-ban-account').textContent = account;
+    document.getElementById('adm-ban-reason').value = '';
+    v5Msg('adm-ban-msg', '');
+    showV5('adm-ban-bg');
+  }
+  document.querySelectorAll('[data-adm-close]').forEach(function(el){
+    el.addEventListener('click', function(){ hideV5('adm-reset-bg'); hideV5('adm-ban-bg'); });
+  });
+  document.getElementById('adm-reset-submit').addEventListener('click', function(){
+    var p1 = document.getElementById('adm-reset-pw').value, p2 = document.getElementById('adm-reset-pw2').value;
+    if(p1 && p1.length < 6){ v5Msg('adm-reset-msg', '临时密码至少 6 位，或留空自动生成'); return; }
+    if(p1 !== p2){ v5Msg('adm-reset-msg', '两次临时密码不一致'); return; }
+    api('/api/admin/reset-password', {method:'POST', body: JSON.stringify({account: admTarget, tempPass: p1, tempPass2: p2})})
+      .then(function(j){
+        v5Msg('adm-reset-msg', '已重置。临时密码：' + j.tempPass + '（只显示这一次，请转告用户；其下次登录须强制改密）', true);
+        if(admReload) admReload();
+      }).catch(function(e){ v5Msg('adm-reset-msg', e.message); });
+  });
+  document.getElementById('adm-ban-submit').addEventListener('click', function(){
+    var reason = document.getElementById('adm-ban-reason').value.trim();
+    api('/api/admin/ban', {method:'POST', body: JSON.stringify({account: admTarget, banned: true, reason: reason})})
+      .then(function(){ hideV5('adm-ban-bg'); if(admReload) admReload(); })
+      .catch(function(e){ v5Msg('adm-ban-msg', e.message); });
+  });
+
+  /* 封禁全屏遮罩：3 秒心跳检测到 banned 后展示，3 秒后清令牌回游客首页 */
+  var banActive = false;
+  function showBanOverlay(reason){
+    if(banActive) return;
+    banActive = true;
+    closeLogin(); closeForgot(); closeForce();
+    var rs = document.getElementById('ban-reason');
+    rs.textContent = reason ? ('封禁理由：' + reason) : '';
+    document.getElementById('ban-overlay').classList.add('show');
+    document.documentElement.classList.add('banned-lock');
+    pendingRoute = null;
+    setTimeout(function(){
+      document.getElementById('ban-overlay').classList.remove('show');
+      document.documentElement.classList.remove('banned-lock');
+      banActive = false;
+      logout();
+      if(location.hash !== '#/' && location.hash !== '') location.hash = '#/';
+      else renderRoute();
+      updateDocTitle();
+    }, 3000);
+  }
+
+  /* 注册保密问题自定义切换 */
+  var fQuestion = document.getElementById('f-question');
+  if(fQuestion) fQuestion.addEventListener('change', function(){
+    document.getElementById('f-question-custom').style.display = fQuestion.value === '__custom__' ? '' : 'none';
+  });
+
+
  body.classList.add('home');
 applyAuthUI();
 /* 天气：只请求本站接口，服务端按 IP 定位 */
@@ -3440,7 +3841,7 @@ if(cond && w.desc) cond.childNodes[cond.childNodes.length - 1].textContent =
 if(token()){
 api('/api/me').then(function(j){
 authChecked = true;
-if(j &&!j.guest) setAuth(j); else setToken('');
+if(j && j.banned){ showBanOverlay(j.banReason); } else if(j &&!j.guest) setAuth(j); else setToken('');
 renderRoute();
 }).catch(function(){ authChecked = true; renderRoute();});
 } else {
@@ -3451,8 +3852,9 @@ renderRoute();
 setInterval(function(){
 if(!token()) return;
 api('/api/me').then(function(j){
-if(j && j.guest){ logout(); showMsg('账号已被禁用或登录已失效'); }
-else if(j && !j.guest && j.canAccessHiddenPage !== AUTH.canAccessHiddenPage){ setAuth(j); renderRoute(); }
+if(j && j.banned){ showBanOverlay(j.banReason); }
+else if(j && j.guest){ logout(); showMsg('登录已失效，请重新登录'); }
+else if(j && !j.guest && (j.canAccessHiddenPage !== AUTH.canAccessHiddenPage || !!j.mustChangePassword !== AUTH.mustChangePassword)){ setAuth(j); renderRoute(); }
 }).catch(function(){});
 }, 3000);
 })();

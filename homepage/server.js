@@ -108,11 +108,56 @@ function safeEqual(a, b) {
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
 
-const sessions = new Map(); // token -> {account,name,role,exp}
-function newSession(account, name, role) {
+const sessions = new Map(); // token -> {account,name,role,exp,remember,banned,banReason}
+// 记住设备：勾选 30 天长效令牌；不勾选 12 小时短会话（前端存 sessionStorage，关标签页即清）。
+// 只存令牌不存密码。旧版 7 天令牌在服务端重启前仍有效（会话表内存存储，重启本来就会失效需重登）。
+const REMEMBER_MS = 30 * 24 * 3600 * 1000;
+const SESSION_MS = 12 * 3600 * 1000;
+function newSession(account, name, role, remember) {
   const token = crypto.randomBytes(32).toString('hex');
-  sessions.set(token, { account, name, role, exp: Date.now() + 7 * 24 * 3600 * 1000 });
-  return token;
+  const exp = Date.now() + (remember ? REMEMBER_MS : SESSION_MS);
+  sessions.set(token, { account, name, role, exp, remember: !!remember });
+  return { token, expiresAt: new Date(exp).toISOString(), remember: !!remember };
+}
+function killSessions(account) {
+  for (const [tok, sess] of sessions) if (sess.account === account) sessions.delete(tok);
+}
+// 保密答案归一化后 scrypt 哈希存储，明文不落盘
+function normAnswer(a) { return String(a || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+function hashAnswer(a) { return hashPass(normAnswer(a)); }
+function verifyAnswer(a, stored) { return !!stored && verifyPass(normAnswer(a), stored); }
+function parseSecurity(b) {
+  let q = String(b.question || '').trim().slice(0, 50);
+  if (q === '__custom__') q = String(b.questionCustom || '').trim().slice(0, 50);
+  const a = normAnswer(b.answer);
+  if (!q && !a) return { question: '', answerHash: null };
+  if (!q || !a) return null;
+  if (a.length > 50) return null;
+  return { question: q, answerHash: hashAnswer(a) };
+}
+// 找回密码限速：同账号+IP 15 分钟内答错 5 次锁定；另有 IP 全局上限防扫号
+const forgotFails = new Map();
+function forgotKey(account, ip) { return account + '|' + ip; }
+function forgotLocked(account, ip) {
+  const now = Date.now();
+  const f = forgotFails.get(forgotKey(account, ip));
+  const g = forgotFails.get('ip|' + ip);
+  return (f && now - f.at < 900000 && f.n >= 5) || (g && now - g.at < 900000 && g.n >= 20);
+}
+function recordForgotFail(account, ip) {
+  for (const k of [forgotKey(account, ip), 'ip|' + ip]) {
+    const f = forgotFails.get(k);
+    if (!f || Date.now() - f.at >= 900000) forgotFails.set(k, { n: 1, at: Date.now() });
+    else f.n++;
+  }
+}
+// 保密答案验证通过后发一次性重置令牌（10 分钟，内存存储，单次使用）
+const resetTokens = new Map();
+async function mustChangeGuard(session) {
+  if (!session || session.role === 'admin') return false;
+  const { users } = await loadUsers();
+  const usr = users[session.account];
+  return !!(usr && usr.mustChangePassword);
 }
 function getSession(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -206,15 +251,22 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/me') {
       const s = getSession(req);
       if (!s) return send(res, { guest: true });
+      if (s.banned) return send(res, { guest: true, banned: true, banReason: s.banReason || '' });
       let createdAt = null;
       let canAccessHiddenPage = s.role === 'admin';
+      let mustChangePassword = false, hasSecurityQuestion = false, securityQuestion = '';
       if (s.role !== 'admin') {
         const { users } = await loadUsers();
         const usr = users[s.account];
-        createdAt = usr ? usr.createdAt || null : null;
-        canAccessHiddenPage = !!(usr && !usr.banned && usr.canAccessHiddenPage === true);
+        if (!usr) { sessions.delete(s.token); return send(res, { guest: true }); }
+        if (usr.banned) return send(res, { guest: true, banned: true, banReason: usr.banReason || '' });
+        createdAt = usr.createdAt || null;
+        canAccessHiddenPage = usr.canAccessHiddenPage === true;
+        mustChangePassword = !!usr.mustChangePassword;
+        hasSecurityQuestion = !!usr.securityAnswerHash;
+        securityQuestion = usr.securityQuestion || '';
       }
-      return send(res, { account: s.account, name: s.name, role: s.role, createdAt, canAccessHiddenPage });
+      return send(res, { account: s.account, name: s.name, role: s.role, createdAt, canAccessHiddenPage, mustChangePassword, hasSecurityQuestion, securityQuestion });
     }
 
     if (u.pathname === '/api/profile' && req.method === 'POST') {
@@ -226,6 +278,8 @@ const server = http.createServer(async (req, res) => {
       if (!nick) return send(res, { error: '昵称不能为空' }, 400);
       const { users, sha } = await loadUsers();
       if (!users[s.account]) return send(res, { error: '账号不存在' }, 404);
+      if (users[s.account].banned) return send(res, { error: '账号已被禁用', banned: true, banReason: users[s.account].banReason || '' }, 403);
+      if (users[s.account].mustChangePassword) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
       users[s.account].nick = nick;
       await saveUsers(users, sha);
       for (const sess of sessions.values()) if (sess.account === s.account) sess.name = nick;
@@ -248,11 +302,83 @@ const server = http.createServer(async (req, res) => {
       const usr = users[s.account];
       if (!usr) return send(res, { error: '账号不存在' }, 404);
       if (!verifyPass(oldPass, usr.pass)) { recordFail(ip); return send(res, { error: '旧密码不对' }, 401); }
+      if (usr.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: usr.banReason || '' }, 403);
       usr.pass = hashPass(newPass);
+      usr.mustChangePassword = false;
       await saveUsers(users, sha);
       fails.delete(ip);
       // 改密后注销该账号的其他会话，保留当前会话
       for (const [tok, sess] of sessions) if (sess.account === s.account && tok !== s.token) sessions.delete(tok);
+      return send(res, { ok: true });
+    }
+
+    if (u.pathname === '/api/security-question' && req.method === 'POST') {
+      const s = getSession(req);
+      if (!s) return send(res, { error: '请先登录' }, 401);
+      if (s.role === 'admin') return send(res, { error: '管理员账号不设置保密问题，密码在 Altare 环境变量 ADMIN_PASSWORD 中管理' }, 400);
+      if (tooManyFails(ip)) return send(res, { error: '尝试次数太多，10 分钟后再试' }, 429);
+      const b = await readBody(req);
+      const sec = parseSecurity(b);
+      if (!sec || !sec.question) return send(res, { error: '请填写保密问题和答案' }, 400);
+      const { users, sha } = await loadUsers();
+      const usr = users[s.account];
+      if (!usr) return send(res, { error: '账号不存在' }, 404);
+      if (usr.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: usr.banReason || '' }, 403);
+      if (usr.mustChangePassword) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
+      if (!verifyPass(String(b.pass || ''), usr.pass)) { recordFail(ip); return send(res, { error: '当前密码不对' }, 401); }
+      usr.securityQuestion = sec.question;
+      usr.securityAnswerHash = sec.answerHash;
+      await saveUsers(users, sha);
+      return send(res, { ok: true, hasSecurityQuestion: true, securityQuestion: sec.question });
+    }
+
+    // 找回密码第一步：取保密问题。账号不存在/未设置/管理员账号统一提示，不区分；
+    // 能返回问题本身即表明该账号设置了保密问题，这是自助找回流程的固有取舍。
+    if (u.pathname === '/api/forgot/question' && req.method === 'POST') {
+      const b = await readBody(req);
+      const account = String(b.account || '').trim().toLowerCase();
+      if (forgotLocked(account, ip)) return send(res, { error: '尝试次数太多，15 分钟后再试' }, 429);
+      const { users } = await loadUsers();
+      const usr = users[account];
+      if (!usr || !usr.securityAnswerHash || (ADMIN_EMAIL && account === ADMIN_EMAIL)) {
+        recordForgotFail(account, ip);
+        return send(res, { error: '该账号未设置保密问题或不存在，请联系管理员重置' }, 404);
+      }
+      return send(res, { account, question: usr.securityQuestion || '' });
+    }
+
+    if (u.pathname === '/api/forgot/verify' && req.method === 'POST') {
+      const b = await readBody(req);
+      const account = String(b.account || '').trim().toLowerCase();
+      if (forgotLocked(account, ip)) return send(res, { error: '尝试次数太多，15 分钟后再试' }, 429);
+      const { users } = await loadUsers();
+      const usr = users[account];
+      if (!usr || !verifyAnswer(b.answer, usr.securityAnswerHash)) {
+        recordForgotFail(account, ip);
+        return send(res, { error: '保密答案不对' }, 401);
+      }
+      forgotFails.delete(forgotKey(account, ip));
+      const rt = crypto.randomBytes(24).toString('hex');
+      resetTokens.set(rt, { account, exp: Date.now() + 600000 });
+      return send(res, { ok: true, resetToken: rt });
+    }
+
+    if (u.pathname === '/api/forgot/reset' && req.method === 'POST') {
+      const b = await readBody(req);
+      const rec = resetTokens.get(String(b.resetToken || ''));
+      if (!rec || Date.now() > rec.exp) { resetTokens.delete(String(b.resetToken || '')); return send(res, { error: '重置已过期，请重新验证保密问题' }, 401); }
+      const newPass = String(b.newPass || '');
+      if (newPass.length < 6) return send(res, { error: '新密码至少 6 位' }, 400);
+      if (b.newPass2 !== undefined && String(b.newPass2) !== newPass) return send(res, { error: '两次新密码不一致' }, 400);
+      const { users, sha } = await loadUsers();
+      const usr = users[rec.account];
+      if (!usr) return send(res, { error: '账号不存在' }, 404);
+      usr.pass = hashPass(newPass);
+      usr.mustChangePassword = false;
+      await saveUsers(users, sha);
+      resetTokens.delete(String(b.resetToken || ''));
+      killSessions(rec.account); // 重置后注销该账号全部旧会话
+      logAuth(req, ip, rec.account, '找回密码重置');
       return send(res, { ok: true });
     }
 
@@ -290,13 +416,15 @@ const server = http.createServer(async (req, res) => {
       if (pass.length < 6) return send(res, { error: '密码至少 6 位' }, 400);
       if (b.pass2 !== undefined && String(b.pass2) !== pass) return send(res, { error: '两次密码不一致' }, 400);
       if (ADMIN_EMAIL && account === ADMIN_EMAIL) return send(res, { error: '该账号不可注册' }, 400);
+      const sec = parseSecurity(b);
+      if (!sec) return send(res, { error: '保密问题和答案要么都填、要么都不填' }, 400);
       const { users, sha } = await loadUsers();
       if (users[account]) return send(res, { error: '账号已被注册，换一个或直接登录' }, 400);
-      users[account] = { nick, pass: hashPass(pass), role: 'user', banned: false, canAccessHiddenPage: false, createdAt: new Date().toISOString() };
+      users[account] = { nick, pass: hashPass(pass), role: 'user', banned: false, banReason: '', canAccessHiddenPage: false, mustChangePassword: false, securityQuestion: sec.question, securityAnswerHash: sec.answerHash, createdAt: new Date().toISOString() };
       await saveUsers(users, sha);
-      const token = newSession(account, nick, 'user');
+      const sess = newSession(account, nick, 'user', b.remember !== false);
       logAuth(req, ip, account, '注册');
-      return send(res, { token, account, name: nick, role: 'user', canAccessHiddenPage: false });
+      return send(res, { ...sess, account, name: nick, role: 'user', canAccessHiddenPage: false, mustChangePassword: false, hasSecurityQuestion: !!sec.answerHash, securityQuestion: sec.question });
     }
 
     if (u.pathname === '/api/login' && req.method === 'POST') {
@@ -307,9 +435,9 @@ const server = http.createServer(async (req, res) => {
       // 管理员：谷歌邮箱 + 服务器环境变量里的管理员密码，与普通用户共用登录口
       if (ADMIN_EMAIL && ADMIN_PASSWORD && account === ADMIN_EMAIL && safeEqual(pass, ADMIN_PASSWORD)) {
         fails.delete(ip);
-        const token = newSession(account, '大王', 'admin');
+        const sess = newSession(account, '大王', 'admin', b.remember !== false);
         logAuth(req, ip, account, '管理员登录');
-        return send(res, { token, account, name: '大王', role: 'admin', canAccessHiddenPage: true });
+        return send(res, { ...sess, account, name: '大王', role: 'admin', canAccessHiddenPage: true, mustChangePassword: false, hasSecurityQuestion: false, securityQuestion: '' });
       }
       const { users } = await loadUsers();
       const usr = users[account];
@@ -317,12 +445,12 @@ const server = http.createServer(async (req, res) => {
         recordFail(ip);
         return send(res, { error: '账号或密码不对' }, 401);
       }
-      if (usr.banned) return send(res, { error: '账号已被禁用，请联系管理员' }, 403);
+      if (usr.banned) return send(res, { error: '账号已被禁用，请联系管理员', banned: true, banReason: usr.banReason || '' }, 403);
       fails.delete(ip);
       const name = usr.nick || account.split('@')[0];
-      const token = newSession(account, name, usr.role || 'user');
+      const sess = newSession(account, name, usr.role || 'user', b.remember !== false);
       logAuth(req, ip, account, '登录');
-      return send(res, { token, account, name, role: usr.role || 'user', canAccessHiddenPage: usr.canAccessHiddenPage === true });
+      return send(res, { ...sess, account, name, role: usr.role || 'user', canAccessHiddenPage: usr.canAccessHiddenPage === true, mustChangePassword: !!usr.mustChangePassword, hasSecurityQuestion: !!usr.securityAnswerHash, securityQuestion: usr.securityQuestion || '' });
     }
 
     if (u.pathname === '/api/admin/users') {
@@ -330,7 +458,7 @@ const server = http.createServer(async (req, res) => {
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
       const { users } = await loadUsers();
       return send(res, Object.entries(users).map(([account, v]) => ({
-        account, name: v.nick || account, role: v.role || 'user', banned: !!v.banned, canAccessHiddenPage: v.canAccessHiddenPage === true, createdAt: v.createdAt || null,
+        account, name: v.nick || account, role: v.role || 'user', banned: !!v.banned, banReason: v.banReason || '', mustChangePassword: !!v.mustChangePassword, hasSecurityQuestion: !!v.securityAnswerHash, canAccessHiddenPage: v.canAccessHiddenPage === true, createdAt: v.createdAt || null,
       })));
     }
 
@@ -347,10 +475,35 @@ const server = http.createServer(async (req, res) => {
       const account = String(b.account || b.name || '').trim().toLowerCase();
       const { users, sha } = await loadUsers();
       if (!users[account]) return send(res, { error: '用户不存在' }, 404);
-      users[account].banned = !users[account].banned;
+      users[account].banned = b.banned !== undefined ? !!b.banned : !users[account].banned;
+      users[account].banReason = users[account].banned ? String(b.reason || '').trim().slice(0, 200) : '';
       await saveUsers(users, sha);
-      if (users[account].banned) for (const [tok, sess] of sessions) if (sess.account === account) sessions.delete(tok);
-      return send(res, { ok: true, account, banned: users[account].banned });
+      // 封禁：不直接删会话而是标记失效，3 秒心跳 /api/me 返回 banned，前端弹全屏封禁遮罩后清令牌；
+      // 其余接口均校验 banned/mustChange，标记会话拿不到任何数据。
+      for (const sess of sessions.values()) if (sess.account === account) { sess.banned = users[account].banned; sess.banReason = users[account].banReason; }
+      return send(res, { ok: true, account, banned: users[account].banned, banReason: users[account].banReason });
+    }
+
+    if (u.pathname === '/api/admin/reset-password' && req.method === 'POST') {
+      const s = getSession(req);
+      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
+      const b = await readBody(req);
+      const account = String(b.account || '').trim().toLowerCase();
+      if (ADMIN_EMAIL && account === ADMIN_EMAIL) return send(res, { error: '管理员密码在 Altare 环境变量 ADMIN_PASSWORD 中修改' }, 400);
+      let tempPass = String(b.tempPass || '');
+      if (tempPass && tempPass.length < 6) return send(res, { error: '临时密码至少 6 位' }, 400);
+      if (tempPass && b.tempPass2 !== undefined && String(b.tempPass2) !== tempPass) return send(res, { error: '两次临时密码不一致' }, 400);
+      const generated = !tempPass;
+      if (generated) tempPass = crypto.randomBytes(6).toString('base64url').slice(0, 10);
+      const { users, sha } = await loadUsers();
+      if (!users[account]) return send(res, { error: '用户不存在' }, 404);
+      users[account].pass = hashPass(tempPass);
+      users[account].mustChangePassword = true;
+      await saveUsers(users, sha);
+      killSessions(account); // 旧会话全部注销，用户用临时密码重新登录后强制改密
+      logAuth(req, ip, account, '管理员重置密码');
+      // 临时密码只在本次响应里展示给管理员一次，服务端不保存明文
+      return send(res, { ok: true, account, tempPass, generated, mustChangePassword: true });
     }
 
     if (u.pathname === '/api/admin/hidden-permission' && req.method === 'POST') {
@@ -368,6 +521,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/hidden/messages' && req.method === 'GET') {
       const s = getSession(req);
       if (!s) return send(res, { error: '请先登录' }, 401);
+      if (await mustChangeGuard(s)) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
       if (!(await canAccessHidden(s))) return send(res, { error: '你没有访问该专属页面的权限' }, 403);
       const { messages } = await loadHiddenMessages();
       return send(res, messages.map((m) => ({ from: m.from, text: m.text, time: m.time })));
@@ -376,6 +530,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/hidden/messages' && req.method === 'POST') {
       const s = getSession(req);
       if (!s) return send(res, { error: '请先登录' }, 401);
+      if (await mustChangeGuard(s)) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
       if (!(await canAccessHidden(s))) return send(res, { error: '你没有访问该专属页面的权限' }, 403);
       const b = await readBody(req);
       const text = String(b.text || '').trim().slice(0, 300);
