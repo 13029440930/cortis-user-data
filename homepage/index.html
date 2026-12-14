@@ -3447,14 +3447,14 @@ renderRoute();
 authChecked = true;
 }
 renderRoute();
-/* 登录状态心跳：被管理员禁用后服务端会话已失效，10 秒内自动踢下线 */
+/* 登录状态心跳：被管理员禁用后服务端会话已失效，3 秒内自动踢下线 */
 setInterval(function(){
 if(!token()) return;
 api('/api/me').then(function(j){
 if(j && j.guest){ logout(); showMsg('账号已被禁用或登录已失效'); }
 else if(j && !j.guest && j.canAccessHiddenPage !== AUTH.canAccessHiddenPage){ setAuth(j); renderRoute(); }
 }).catch(function(){});
-}, 10000);
+}, 3000);
 })();
 </script>
 
