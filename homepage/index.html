@@ -317,12 +317,12 @@
   <!-- 顶部栏 -->
   <div class="topbar">
     <div class="weather">
-      <div class="temp">18°</div>
+      <div class="temp">--°</div>
       <div class="meta">
-        <div class="loc">上海 · IP 定位示例</div>
+        <div class="loc">定位中…</div>
         <div class="cond">
           <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.2 4.4 4.4 0 0 0 7 18z"/></svg>
-          多云 · 12° / 20°
+          天气加载中
         </div>
       </div>
     </div>
@@ -766,10 +766,8 @@
       loadAdminUsers();
       return;
     }
-    if(confirm('退出登录？')){
-      api('/api/logout', {method:'POST'}).catch(function(){});
-      setToken(''); me = null; renderUser(); toast('已退出登录');
-    }
+    api('/api/logout', {method:'POST'}).catch(function(){});
+    setToken(''); me = null; renderUser(); toast('已退出登录');
   });
 
   /* 资源内容、查看详情、下载 */
