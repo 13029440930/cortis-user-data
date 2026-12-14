@@ -1,25 +1,6 @@
 {
-  "111": {
-    "nick": "1111",
-    "pass": "scrypt:b75a8761229592b902d8919b4333eaf0:6acea5eb91e21329deeac67fae8ac673e8ecd183bdde8d2432ad5e9c1afea817e1ea70bbcd2a87c475c6efd017aa08c0c4b7bbb56696f7895954ede82938d80d",
-    "role": "user",
-    "banned": false,
-    "canAccessHiddenPage": false,
-    "createdAt": "2026-12-14T15:56:09.130Z",
-    "banReason": ""
-  },
-  "nafrog-test-20261214@example.com": {
-    "nick": "奶蛙测试",
-    "pass": "scrypt:df7d0d86af83059fda53d485d3019a9a:2beeb239da8d3bba67c07cf79eff94c8ea9d84c0879a70fa4d772cf89d53b2f7c20472053755dab4e8184e2c60d4e8f6d519440bea2d60b19b388b08e17bb6c2",
-    "role": "user",
-    "banned": false,
-    "createdAt": "2026-12-14T13:39:40.822Z"
-  },
-  "nafrog-test-v2-20261214@example.com": {
-    "nick": "奶蛙测试2",
-    "pass": "scrypt:b4952217a058c922e05010a66ed41561:3c46333cead32b8097866571f90e759a4869dcef0d0c3b0c5d062322e510dcaef27815f8b50131c020f9a7e2e6b2e38026ff6ad0ebfd35430a7278cd0ffe482e",
-    "role": "user",
-    "banned": false,
-    "createdAt": "2026-12-14T14:21:28.849Z"
-  }
+  "enc": 1,
+  "iv": "gNKf4SJ2wwiarSrR",
+  "tag": "5wNlJ5ul0mr9/xL/CFot5w==",
+  "data": "TJnbMOljdYaJWfAI0CIXadvscNRJqg98lRqVt7eHyZZ1oG8gvr/g1rmbgcQdM3ADIF+s15uV4p0EUoJMSYTahVTUnw/SILlCcbVqgIQhTbUj8GTVyU/AO83U/Ijlz/KSbnohEF3SgMeOpL5vjJT7dYevObrC+5I8JXJxKpQge2q0PSaEB8AefNT/PjEB29hHobBoc3MJEGhn4pmYg7LwtTmMPytyDfRe24OyMRZPEswGskPH3oMCgWuqZLuFNhi7F5qxA9/K9fBQhmeaZJKtAB1YUjY59yUovlATcd218smzZDUaYOvgEpVp5OQ86jJT5VBGtDOa+GMBLjtOrmeHLnKoTUo34qZPmahXvmwvC3v0pVddGAz2ObMXOtU4ERylwlxASTqNOyCFP6zN8seE8GrewXxXwfRTFdfeA1ipFm2kgt3cJpjPyAdE97ZWy6f704kTNAGWVlEkicDXloWyeRCm8h7Ag+nlrUzqhan93JMCPcbZvB7paoZ3y3Lv/kyDpIKlQsh//TqkTGUBXtJdLq6bv0be5SeIMeCpRbeOugRoOuMiCZs6iMjoWpaTQUWVZY1o2nY0lL8OzHlsjUlf0+UiV/38cBl4J5osDSEJg+hr8Ymi3xSNLP+3Q4CZ3juWQDhpwi/r8kGOY4iVPLPHMGNKjG5SkD0m2TKrcKxNmLbUKEKS0p1m4SBMazTt/vdP+jGeRmG+AEce1F120cmab5bxYWWSwBVM0ncpeIk6s8PfjFYqenOvP64NE56r2tS5UlJUYlnq56px5MNz1ddcMksR7MtR35KS5ixa9lR5mLTGOX4CnsWI8LbVBLZNRbwUrUjX27GXi32ZorQjnPjk0qNwyf+PF5yDLPkGEMKwjkd+uu8PGwcDC1gfgeMrEgwwltXqXnxnsbsWny1t/K6d8hOI5F/k0oAp3XkiVkAMSjePot+99UQHECjxIjx9+YPg8dFUk1Xemzi2lyHz1UPyzFqhJ/LBqtvOukDdhA8mFkIlGTVelgq2rXiXLIznPxDtjs57we6bUcATOWDX6dLTZCrABPtaIQ9JAvteWSHPcfdxYJ44n07hMhyqn6ediKjloOg6KAwkVIXcghi/FTzfENvF2qi1pLCtntYYbHLBFIylw9DoyJ3y2QbN7KvwjPr/jhUPk+9CIBxzGKiCrUTKFnih27foqZgBFuLl+WsUKtX1v00IqXPXgovi2Ntv8Ry88QYCuLz8Ev2rvqo+v1A="
 }
