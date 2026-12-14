@@ -241,6 +241,53 @@
   .msg.show{display:block}
   .topbar{transition:background .3s}
 
+  /* ---------- 子页面框架（hash 路由） ---------- */
+  .view{display:none}
+  .view.active{display:block}
+  body.page .hero-home{display:none}
+  body.page .home-only{display:none}
+  body.home .subpage{display:none}
+  .subpage{min-height:100vh;background:var(--bg);color:var(--ink)}
+  .sub-top{position:sticky;top:0;z-index:40;height:64px;background:rgba(251,251,253,.86);
+      border-bottom:1px solid rgba(0,0,0,.06);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+  .sub-top .inner{width:1200px;margin:0 auto;height:64px;display:flex;align-items:center;justify-content:space-between;position:relative}
+  .sub-top .brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}
+  .sub-top .brand svg{width:18px;height:18px;fill:var(--ink)}
+  .sub-top .nav-light{display:flex;align-items:center;gap:4px;position:absolute;left:50%;transform:translateX(-50%);
+      padding:6px;border-radius:980px;background:rgba(0,0,0,.04);border:1px solid rgba(0,0,0,.06)}
+  .sub-top .nav-light .item{padding:7px 16px;border-radius:980px;font-size:14px;color:var(--muted);cursor:pointer}
+  .sub-top .nav-light .item:hover,.sub-top .nav-light .item.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .sub-top .user-light{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border-radius:980px;
+      background:rgba(0,0,0,.04);border:1px solid rgba(0,0,0,.06);cursor:pointer}
+  .sub-top .user-light .avatar{width:30px;height:30px;border-radius:50%;background:#e8e8ed;display:flex;align-items:center;justify-content:center}
+  .sub-top .user-light .avatar svg{width:30px;height:30px}
+  .sub-top .user-light .name{font-size:14px;font-weight:500}
+  .sub-top .user-light .login{font-size:13px;color:var(--muted);padding-left:8px;border-left:1px solid #d2d2d7}
+  .page-hero{padding:72px 0 48px;text-align:center;background:linear-gradient(180deg,#f5f5f7 0%,var(--bg) 100%)}
+  .page-hero .crumb{font-size:14px;color:var(--muted);margin-bottom:18px}
+  .page-hero .crumb a{color:var(--blue);cursor:pointer}
+  .page-hero h1{font-size:56px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+  .page-hero .lead{margin:16px auto 0;max-width:720px;font-size:21px;color:var(--muted);line-height:1.5}
+  .page-hero .cta{margin-top:28px;display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .page-hero .btn-out{display:inline-block;padding:12px 26px;border-radius:980px;background:#0071e3;color:#fff;font-size:17px;font-weight:500}
+  .page-hero .btn-out:hover{background:#0077ed}
+  .page-hero .src{font-size:13px;color:var(--muted)}
+  .page-body{padding:40px 0 100px}
+  .frame-grid{display:grid;grid-template-columns:1.4fr .8fr;gap:24px}
+  .panel{background:#fff;border:1px solid #e8e8ed;border-radius:24px;padding:32px}
+  .panel h2{font-size:24px;font-weight:700;letter-spacing:-.01em;margin-bottom:14px}
+  .panel p,.panel li{font-size:16px;color:var(--muted);line-height:1.7}
+  .panel ul{padding-left:18px;margin-top:10px}
+  .panel .empty{margin-top:18px;padding:22px;border-radius:16px;background:var(--card);font-size:15px;color:var(--muted);line-height:1.6}
+  .panel .empty b{color:var(--ink);font-weight:600}
+  .badge{display:inline-block;font-size:12px;padding:4px 10px;border-radius:980px;background:#eef6ff;color:#0066cc;margin-bottom:12px}
+  .about-card{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .about-card .panel h3{font-size:18px;margin:18px 0 8px}
+  .about-card .ph{padding:12px 14px;border-radius:12px;background:var(--card);border:1px dashed #d2d2d7;font-size:15px;color:var(--muted)}
+  .cloud .drives.slim{grid-template-columns:repeat(2,1fr);max-width:820px;margin:0 auto}
+  .cloud-panel{margin-top:28px;max-width:820px;margin-left:auto;margin-right:auto;background:#161617;border-radius:24px;padding:28px 30px;color:#a1a1a6;font-size:14px;line-height:1.7}
+  .cloud-panel b{color:#fff;font-weight:600}
+  a.ext{color:#2997ff}
   /* 管理后台 + 提示（沿用苹果风格） */
   .admin-panel{display:none;background:#f5f5f7}
   .admin-panel.show{display:block}
@@ -256,12 +303,21 @@
   .toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,16px);z-index:60;background:rgba(29,29,31,.92);color:#fff;
     padding:12px 22px;border-radius:980px;font-size:15px;opacity:0;visibility:hidden;transition:.3s;backdrop-filter:blur(12px)}
   .toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+  .user .logout,.sub-top .user-light .logout{display:none;font-size:13px;padding-left:8px;border-left:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.75)}
+  .sub-top .user-light .logout{border-left-color:#d2d2d7;color:var(--muted)}
+  .user .logout.show,.sub-top .user-light .logout.show{display:inline}
+  @media (max-width: 1100px){
+    .wrap,.sub-top .inner{width:auto;margin:0 24px}
+    .frame-grid,.about-card,.cloud .drives.slim{grid-template-columns:1fr}
+    .page-hero h1{font-size:42px}
+  }
+
 </style>
 </head>
 <body class="">
 
 <!-- ================= 首屏 ================= -->
-<header class="hero">
+<div id="view-home" class="view active home-only"><header class="hero hero-home">
   <!-- 轮播 1：寻人 -->
   <div class="slide s1 active">
     <div class="stars">
@@ -277,7 +333,7 @@
       <div class="eyebrow">每日公益 · <b>寻人</b></div>
       <h1>让每一份寻找，<br>都有回音。</h1>
       <div class="sub">今日寻人启事 · 多一份关注，多一次团圆</div>
-      <div class="cta"><a class="btn">查看今日启事</a><a class="link">提供线索</a></div>
+      <div class="cta"><a class="btn ext-link" href="https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html" target="_blank" rel="noopener noreferrer">查看今日启事</a><a class="link" href="#/gongyi/xunren">提供线索</a></div>
     </div>
   </div>
 
@@ -293,7 +349,7 @@
       <div class="eyebrow">每日公益 · <b>反诈</b></div>
       <h1>不轻信，<br>不转账。</h1>
       <div class="sub">陌生链接不点 · 验证码不给 · 转账前先核实</div>
-      <div class="cta"><a class="btn">了解防骗指南</a><a class="link">举报线索</a></div>
+      <div class="cta"><a class="btn ext-link" href="https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm" target="_blank" rel="noopener noreferrer">了解防骗指南</a><a class="link" href="#/gongyi/fanzha">举报线索</a></div>
     </div>
   </div>
 
@@ -310,7 +366,7 @@
       <div class="eyebrow">每日公益 · <b>公益科普</b></div>
       <h1>懂一点常识，<br>多一份安心。</h1>
       <div class="sub">每日一条公益知识 · 健康、安全、环保，从了解开始</div>
-      <div class="cta"><a class="btn">阅读今日科普</a><a class="link">往期回顾</a></div>
+      <div class="cta"><a class="btn ext-link" href="https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm" target="_blank" rel="noopener noreferrer">阅读今日科普</a><a class="link" href="#/gongyi/kepu">往期回顾</a></div>
     </div>
   </div>
 
@@ -332,11 +388,11 @@
         <svg viewBox="0 0 24 24" fill="#fff"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.2 4.9 4.9 0 0 1 17.5 18z"/></svg>
         云站
       </div>
-      <a class="item">首页</a>
+      <a class="item home-link" href="#/">首页</a>
       <a class="item res dd" data-dd="ziyuan">资源 <span class="car">▼</span></a>
       <a class="item dd" data-dd="gongyi">公益 <span class="car">▼</span></a>
       <a class="item dd" data-dd="yunpan">云盘 <span class="car">▼</span></a>
-      <a class="item">关于</a>
+      <a class="item about-link" href="#/about">关于</a>
     </nav>
 
     <div class="user">
@@ -344,7 +400,7 @@
         <svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="5" fill="rgba(255,255,255,.85)"/><path d="M5.5 27c1.2-5.2 5-7.6 9.5-7.6s8.3 2.4 9.5 7.6z" fill="rgba(255,255,255,.85)"/></svg>
       </div>
       <span class="name">游客</span>
-      <span class="login">登录 / 注册</span>
+      <span class="login">登录 / 注册</span><span class="logout">退出</span>
     </div>
   </div>
 
@@ -366,7 +422,7 @@
       </div>
       <div class="dd-col small">
         <h4>快捷入口</h4>
-        <a>我的收藏</a><a>下载记录</a><a>个人云盘</a><a>提交资源</a>
+        <a>下载记录</a><a>个人云盘</a><a>提交资源</a>
       </div>
     </div>
     <div class="dd-foot">游客可浏览分类；打开资源详情或下载时需要登录。</div>
@@ -453,40 +509,33 @@
       <p>你的文件，随时取用。</p>
       <a class="more">了解云盘</a>
     </div>
-    <div class="drives">
-      <div class="drive">
+    <div class="drives slim">
+      <div class="drive need-login" data-need="cloud">
         <div class="ic" style="background:linear-gradient(160deg,#2997ff,#0a5bd3)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.2 4.9 4.9 0 0 1 17.5 18z"/></svg></div>
-        <span class="ext">独立入口 ↗</span>
+        <span class="ext">需登录</span>
         <h3>个人云盘</h3>
-        <p>上传、整理、分享你的文件。</p>
+        <p>上传、整理、分享你的文件，正在准备中。</p>
         <a class="go">进入</a>
       </div>
-      <div class="drive">
-        <div class="ic" style="background:linear-gradient(160deg,#30d158,#1f9e43)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
-        <span class="ext">独立入口 ↗</span>
-        <h3>共享文件夹</h3>
-        <p>和朋友一起收集与整理。</p>
-        <a class="go">进入</a>
-      </div>
-      <div class="drive">
-        <div class="ic" style="background:linear-gradient(160deg,#bf5af2,#7d3ac1)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg></div>
-        <span class="ext">独立入口 ↗</span>
-        <h3>我的收藏</h3>
-        <p>收藏过的资源，集中查看。</p>
-        <a class="go">进入</a>
-      </div>
-      <div class="drive">
+      <div class="drive need-login" data-need="downloads">
         <div class="ic" style="background:linear-gradient(160deg,#ff9f0a,#e0690b)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3v11l4-4 1.4 1.4L12 16.8l-5.4-5.4L8 10l4 4V3zM5 19h14v2H5z"/></svg></div>
-        <span class="ext">独立入口 ↗</span>
+        <span class="ext">需登录</span>
         <h3>下载记录</h3>
-        <p>查看下载过的资源与链接。</p>
+        <p>查看下载过的资源与链接，正在准备中。</p>
         <a class="go">进入</a>
       </div>
     </div>
-    <div class="note">各入口跳转到各自独立的地址 · 具体子域名方案待确认</div>
+    <div class="cloud-panel" id="cloud-panel">
+      <b>个人云盘</b><br>
+      登录后，这里会显示你的账号状态；云盘文件与下载记录即将开放。
+    </div>
+    <div class="note">个人云盘与下载记录即将开放 · 登录后按账号展示</div>
   </div>
 </section>
 
+</div><!-- /view-home -->
+
+<div id="view-sub" class="view subpage"></div>
 
 <!-- ================= 管理后台（管理员登录后可见） ================= -->
 <section class="admin-panel" id="admin-panel">
@@ -499,11 +548,11 @@
   </div>
 </section>
 
-<footer>
+<div class="toast" id="toast"></div>
+
+<footer class="site-foot">
   <div class="wrap"><span>个人聚合资源云站</span><span>公益轮播内容每日更新 · 天气由 IP 定位自动获取</span></div>
 </footer>
-
-<div class="toast" id="toast"></div>
 
 <!-- ================= 登录弹窗 ================= -->
 <div class="modal-bg">
@@ -519,17 +568,22 @@
     <div class="reg-only"><input class="field" id="f-pw2" type="password" placeholder="确认密码" autocomplete="new-password"></div>
     <button class="submit" type="button">登录</button>
     <div class="msg"></div>
-    <div class="row"><a>忘记密码？</a><a class="to-reg">还没有账号？立即注册 ›</a></div>
+    <div class="row"><a class="forgot">忘记密码？</a><a class="to-reg">还没有账号？立即注册 ›</a></div>
     <div class="shared"><b>管理员与用户共用此登录入口</b><br>登录后由后台自动识别身份：普通用户进入个人中心，管理员进入管理后台，管控账号与内容。</div>
   </div>
 </div>
 
 
+<script>window.__SITE_PAGES__ = {"pages": {"xunren": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 寻人启事<\/div>\n    <h1>让每一份寻找，都有回音。<\/h1>\n    <div class=\"lead\">发布寻人启事、关注失踪信息、提供线索。游客可直接访问，不需要登录。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：公安部网站 · 儿童失踪信息紧急发布平台（「团圆」）<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>寻人启事<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>权威信息发布与线索征集入口（官方）<\/li><li>本站仅做公益聚合展示，具体协查以公安机关发布为准<\/li><li>提交线索、参与活动时可能需要登录本站账号<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入本站每日寻人摘要；官方发布请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">公安部网站 · 儿童失踪信息紧急发布平台（「团圆」）<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "fanzha": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 反诈宣传<\/div>\n    <h1>不轻信，不转账。<\/h1>\n    <div class=\"lead\">反电信网络诈骗宣传与防骗指南。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 「全民反诈在行动」集中宣传月<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>反诈宣传<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>关注「全民反诈在行动」等官方宣传部署<\/li><li>陌生链接不点、验证码不给、转账前先核实<\/li><li>举报诈骗线索可通过官方渠道进行<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入本站反诈科普卡片；权威宣传请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 「全民反诈在行动」集中宣传月<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "kepu": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 公益科普<\/div>\n    <h1>懂一点常识，多一份安心。<\/h1>\n    <div class=\"lead\">健康、安全、环保等公益科普。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 全国科普日活动部署<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>公益科普<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>对接全国科普日等官方科普活动<\/li><li>本站展示科普摘要与入口<\/li><li>投稿科普内容时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可展示每日科普条目；官方活动请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 全国科普日活动部署<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "yingji": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 应急安全<\/div>\n    <h1>关键自救，守护平安。<\/h1>\n    <div class=\"lead\">防灾减灾与应急安全知识。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：应急管理部 · 防灾减灾自救知识手册<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>应急安全<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>自然灾害与事故灾害自救互救<\/li><li>应急避险、家庭应急物资清单<\/li><li>本站仅做公益信息聚合<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入应急科普卡片；权威手册请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">应急管理部 · 防灾减灾自救知识手册<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "dongwu": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 动物保护<\/div>\n    <h1>守护野生动植物。<\/h1>\n    <div class=\"lead\">野生动植物保护科普与倡议。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：国家林业和草原局 · 野生动植物保护<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>动物保护<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>了解国家野生动植物保护工作<\/li><li>拒绝非法交易与不当饲养<\/li><li>参与志愿活动时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入保护倡议；官方专栏请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">国家林业和草原局 · 野生动植物保护<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "zhuxue": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 助学助老<\/div>\n    <h1>助学暖心，助老护航。<\/h1>\n    <div class=\"lead\">学生资助与养老服务相关公益信息。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202408/content_6970559.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情 · 助学<\/a><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202501/content_6996775.htm\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"background:#1d1d1f\">了解详情 · 助老<\/a><div class=\"src\">来源：中国政府网 · 大学生资助政策解读；中国政府网 · 深化养老服务改革发展意见<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>助学助老<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>助学：了解国家学生资助政策<\/li><li>助老：关注养老服务改革与老年人福祉<\/li><li>本站仅做信息聚合，不替代官方办理渠道<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入助学助老活动摘要。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202408/content_6970559.htm\" target=\"_blank\" rel=\"noopener noreferrer\">官方链接 · 助学 ›<\/a><\/p><p style=\"margin-top:8px\"><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202501/content_6996775.htm\" target=\"_blank\" rel=\"noopener noreferrer\">官方链接 · 助老 ›<\/a><\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "huanbao": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 环保行动<\/div>\n    <h1>美丽中国，我是行动者。<\/h1>\n    <div class=\"lead\">生态文明与环保行动倡议。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202405/content_6955685.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 「美丽中国，我是行动者」<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>环保行动<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>参与「美丽中国，我是行动者」系列活动<\/li><li>践行绿色生活，减少污染<\/li><li>活动报名或投稿时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入环保行动日历；官方方案请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202405/content_6955685.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 「美丽中国，我是行动者」<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "xianxue": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 无偿献血<\/div>\n    <h1>献出热血，传递生命。<\/h1>\n    <div class=\"lead\">无偿献血科普与法规入口。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：北京市人民政府门户 · 《中华人民共和国献血法》<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>无偿献血<\/h2>\n      <p>本站聚合官方公益信息，权威发布与办理请以官方渠道为准。<\/p>\n      <ul><li>了解《中华人民共和国献血法》<\/li><li>在正规血站参加无偿献血<\/li><li>本站不收集献血个人信息<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>内容位：后续可接入献血科普问答；法律法规请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">北京市人民政府门户 · 《中华人民共和国献血法》<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>"}, "about": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 关于<\/div>\n    <h1>关于本站。<\/h1>\n    <div class=\"lead\">个人聚合资源云站：公益轮播、资源推荐与云盘入口。<\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"about-card\">\n    <div class=\"panel\">\n      <span class=\"badge\">网站制作者信息<\/span>\n      <h2>制作者<\/h2>\n      <h3>姓名<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>简介<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>角色<\/h3>\n      <div class=\"ph\">站点维护者<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <span class=\"badge\">个人联系方式<\/span>\n      <h2>联系方式<\/h2>\n      <h3>电子邮箱<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>电话<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>其他<\/h3>\n      <div class=\"ph\">社交账号或其他暂未公开<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>"};</script>
 <script>
 (function(){
   var body = document.body;
+  var DATA = window.__SITE_PAGES__ || {pages:{}, about:''};
+  var me = null;
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
-  /* ---------- 轮播 ---------- */
+  /* ---------- 轮播（与原版一致） ---------- */
   var slides = Array.prototype.slice.call(document.querySelectorAll('.hero .slide'));
   var dots = Array.prototype.slice.call(document.querySelectorAll('.dots .d'));
   var bar = document.querySelector('.progress span');
@@ -548,9 +602,61 @@
   function play(){ stop(); timer = setInterval(function(){ show(cur + 1); }, DUR); }
   function stop(){ if(timer){ clearInterval(timer); timer = null; } }
   dots.forEach(function(d,k){ d.addEventListener('click', function(){ show(k); play(); }); });
-  var hero = document.querySelector('.hero');
-  document.addEventListener('visibilitychange', function(){ if(document.hidden) stop(); else play(); });
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden) stop();
+    else if(!body.classList.contains('page')) play();
+  });
   show(0); play();
+
+  /* ---------- 单文件 hash 路由 ---------- */
+  var viewHome = document.getElementById('view-home');
+  var viewSub = document.getElementById('view-sub');
+
+  function route(){
+    var h = (location.hash || '#/').replace(/^#/, '') || '/';
+    if(h.charAt(0) !== '/') h = '/' + h;
+    return h;
+  }
+  function isHome(){ var r = route(); return r === '/' || r === ''; }
+
+  function subTopbar(active){
+    return '<div class="sub-top"><div class="inner">'
+      + '<div class="brand" data-route="/"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.2 4.9 4.9 0 0 1 17.5 18z"/></svg>云站</div>'
+      + '<div class="nav-light">'
+      + '<a class="item' + (active==='home'?' on':'') + '" data-route="/">首页</a>'
+      + '<a class="item" data-go-dd="ziyuan">资源</a>'
+      + '<a class="item' + (active==='gongyi'?' on':'') + '" data-go-dd="gongyi">公益</a>'
+      + '<a class="item" data-go-dd="yunpan">云盘</a>'
+      + '<a class="item' + (active==='about'?' on':'') + '" data-route="/about">关于</a>'
+      + '</div>'
+      + '<div class="user-light user-open"><div class="avatar"><svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="5" fill="#86868b"/><path d="M5.5 27c1.2-5.2 5-7.6 9.5-7.6s8.3 2.4 9.5 7.6z" fill="#86868b"/></svg></div><span class="name">' + esc(me ? (me.name || me.account) : '游客') + '</span><span class="login">' + (me ? (me.role === 'admin' ? '管理后台' : '退出登录') : '登录 / 注册') + '</span><span class="logout' + (me && me.role === 'admin' ? ' show' : '') + '">退出</span></div>'
+      + '</div></div>';
+  }
+
+  function renderRoute(){
+    var h = route();
+    closeDD();
+    if(isHome()){
+      body.classList.remove('page'); body.classList.add('home');
+      viewHome.classList.add('active'); viewSub.classList.remove('active'); viewSub.innerHTML = '';
+      play();
+      return;
+    }
+    stop();
+    body.classList.add('page'); body.classList.remove('home');
+    viewHome.classList.remove('active'); viewSub.classList.add('active');
+    if(h === '/about'){
+      viewSub.innerHTML = subTopbar('about') + DATA.about;
+    } else if(h.indexOf('/gongyi/') === 0){
+      var key = h.split('/')[2];
+      if(!DATA.pages[key]){ location.hash = '#/'; return; }
+      viewSub.innerHTML = subTopbar('gongyi') + DATA.pages[key];
+    } else {
+      location.hash = '#/'; return;
+    }
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange', renderRoute);
 
   /* ---------- 导航悬停下拉 ---------- */
   var nav = document.querySelector('.nav');
@@ -560,36 +666,55 @@
   var menus = {
     ziyuan: {
       cols: [
-        ['资源分类', ['文档资料','软件工具','影音素材','设计模板'], ''],
-        ['&nbsp;', ['学习课程','音乐音频','电子书','壁纸图集'], ''],
-        ['热门专题', ['本周精选','最新上传','下载排行','免费资源','合集打包'], ' small'],
-        ['快捷入口', ['我的收藏','下载记录','个人云盘','提交资源'], ' small']
+        ['资源分类', [{t:'文档资料', need:'res'},{t:'软件工具', need:'res'},{t:'影音素材', need:'res'},{t:'设计模板', need:'res'}], ''],
+        ['&nbsp;', [{t:'学习课程', need:'res'},{t:'音乐音频', need:'res'},{t:'电子书', need:'res'},{t:'壁纸图集', need:'res'}], ''],
+        ['热门专题', [{t:'本周精选', need:'res'},{t:'最新上传', need:'res'},{t:'下载排行', need:'res'},{t:'免费资源', need:'res'},{t:'合集打包', need:'res'}], ' small'],
+        ['快捷入口', [{t:'下载记录', need:'downloads'},{t:'个人云盘', need:'cloud'},{t:'提交资源', need:'res'}], ' small']
       ],
       foot: '游客可浏览分类；打开资源详情或下载时需要登录。'
     },
     gongyi: {
       cols: [
-        ['公益主题', ['寻人启事','反诈宣传','公益科普','应急安全'], ''],
-        ['&nbsp;', ['无偿献血','环保行动','助学助老','动物保护'], ''],
-        ['每日更新', ['今日寻人','今日反诈提醒','今日科普','公益日历'], ' small'],
-        ['参与公益', ['提供线索','举报诈骗','投稿科普','志愿活动'], ' small']
+        ['公益主题', [
+          {t:'寻人启事', route:'/gongyi/xunren'},{t:'反诈宣传', route:'/gongyi/fanzha'},{t:'公益科普', route:'/gongyi/kepu'},{t:'应急安全', route:'/gongyi/yingji'}
+        ], ''],
+        ['&nbsp;', [
+          {t:'动物保护', route:'/gongyi/dongwu'},{t:'助学助老', route:'/gongyi/zhuxue'},{t:'环保行动', route:'/gongyi/huanbao'},{t:'无偿献血', route:'/gongyi/xianxue'}
+        ], ''],
+        ['每日更新', [
+          {t:'今日寻人', route:'/gongyi/xunren'},{t:'今日反诈提醒', route:'/gongyi/fanzha'},{t:'今日科普', route:'/gongyi/kepu'},{t:'公益日历', route:'/gongyi/kepu'}
+        ], ' small'],
+        ['参与公益', [
+          {t:'提供线索', need:'login', reason:'提交线索需要先登录'},
+          {t:'举报诈骗', need:'login', reason:'举报需要先登录'},
+          {t:'投稿科普', need:'login', reason:'投稿需要先登录'},
+          {t:'志愿活动', need:'login', reason:'报名志愿活动需要先登录'}
+        ], ' small']
       ],
-      foot: '公益内容所有人均可浏览；提交线索或参与活动时需要登录。'
+      foot: '公益主题页游客可直接访问，不需要登录；提交线索或参与活动时需要登录。'
     },
     yunpan: {
       cols: [
-        ['云盘入口', ['个人云盘','共享文件夹','我的收藏','下载记录'], ''],
-        ['&nbsp;', ['最近文件','回收站','分享链接','上传文件'], ''],
-        ['存储', ['空间用量','文件分类','大文件','离线任务'], ' small'],
-        ['账户', ['个人中心','账号安全','消息通知','帮助中心'], ' small']
+        ['云盘入口', [{t:'个人云盘', need:'cloud'},{t:'下载记录', need:'downloads'}], ''],
+        ['数据说明', [{t:'文件由后端存储', need:'cloud'},{t:'记录绑定账号', need:'downloads'}], ''],
+        ['账户', [
+          {t:'个人中心', need:'login', reason:'进入个人中心需要先登录'},
+          {t:'账号安全', need:'login', reason:'账号安全需要先登录'},
+          {t:'帮助中心', need:'login', reason:'帮助中心需要先登录'}
+        ], ' small'],
+        ['&nbsp;', [], ' small']
       ],
-      foot: '各入口跳转到各自独立的地址；进入云盘需要先登录。'
+      foot: '个人云盘与下载记录即将开放，登录后按账号展示。'
     }
   };
   function render(key){
     var m = menus[key] || menus.ziyuan;
     grid.innerHTML = m.cols.map(function(c){
-      return '<div class="dd-col' + c[2] + '"><h4>' + c[0] + '</h4>' + c[1].map(function(t){ return '<a>' + t + '</a>'; }).join('') + '</div>';
+      return '<div class="dd-col' + c[2] + '"><h4>' + c[0] + '</h4>' + c[1].map(function(it){
+        if(it.route) return '<a href="#' + it.route + '" data-route="' + it.route + '">' + it.t + '</a>';
+        if(it.need) return '<a href="#" data-need="' + it.need + '"' + (it.reason ? (' data-reason="' + it.reason + '"') : '') + '>' + it.t + '</a>';
+        return '<a>' + it.t + '</a>';
+      }).join('') + '</div>';
     }).join('');
     foot.textContent = m.foot;
   }
@@ -605,7 +730,7 @@
   function closeDD(){
     clearTimeout(closeT);
     body.classList.remove('navopen');
-    nav.querySelectorAll('.item').forEach(function(x){ x.classList.remove('open'); });
+    if(nav) nav.querySelectorAll('.item').forEach(function(x){ x.classList.remove('open'); });
   }
   function scheduleClose(){ clearTimeout(closeT); closeT = setTimeout(closeDD, 160); }
   nav.querySelectorAll('.item.dd').forEach(function(item){
@@ -620,7 +745,7 @@
   document.querySelector('.scrim').addEventListener('mouseenter', scheduleClose);
   window.addEventListener('scroll', function(){ if(body.classList.contains('navopen')) closeDD(); }, {passive:true});
 
-  /* ---------- 登录 / 注册弹窗 ---------- */
+  /* ---------- 登录 / 注册弹窗（顶部黑色云朵图标保持原样） ---------- */
   var modal = document.querySelector('.modal');
   var msg = modal.querySelector('.msg');
   var why = modal.querySelector('.why');
@@ -655,16 +780,12 @@
     pw.type = showPw ? 'text' : 'password';
     toggle.textContent = showPw ? '隐藏' : '显示';
   });
-
-  /* ---------- 登录 / 注册：接后端接口 ---------- */
-  var me = null;
+  /* ---------- 登录 / 注册：接后端接口（沿用线上版逻辑） ---------- */
   var toastEl = document.getElementById('toast'), toastT = null;
   function toast(text){
     toastEl.textContent = text; toastEl.classList.add('show');
     clearTimeout(toastT); toastT = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
   }
-  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function token(){ try { return localStorage.getItem('cloudsite_token') || ''; } catch(e){ return ''; } }
   function setToken(t){ try { t ? localStorage.setItem('cloudsite_token', t) : localStorage.removeItem('cloudsite_token'); } catch(e){} }
   function api(path, opts){
@@ -679,14 +800,19 @@
     });
   }
   function renderUser(){
-    var nameEl = document.querySelector('.user .name');
-    var loginEl = document.querySelector('.user .login');
-    if(me){
-      nameEl.textContent = me.name || me.account;
-      loginEl.textContent = me.role === 'admin' ? '管理后台' : '退出登录';
-    } else {
-      nameEl.textContent = '游客';
-      loginEl.textContent = '登录 / 注册';
+    document.querySelectorAll('.user, .user-light').forEach(function(box){
+      var nameEl = box.querySelector('.name');
+      var loginEl = box.querySelector('.login');
+      var logoutEl = box.querySelector('.logout');
+      if(nameEl) nameEl.textContent = me ? (me.name || me.account) : '游客';
+      if(loginEl) loginEl.textContent = me ? (me.role === 'admin' ? '管理后台' : '退出登录') : '登录 / 注册';
+      if(logoutEl) logoutEl.classList.toggle('show', !!(me && me.role === 'admin'));
+    });
+    var panel = document.getElementById('cloud-panel');
+    if(panel){
+      panel.innerHTML = me
+        ? '<b>' + esc(me.name || me.account) + '，你好</b><br>你已登录本站。云盘文件与下载记录即将开放，开放后会按你的账号展示。'
+        : '<b>个人云盘</b><br>登录后，这里会显示你的账号状态；云盘文件与下载记录即将开放。';
     }
     document.getElementById('admin-panel').classList.toggle('show', !!(me && me.role === 'admin'));
     if(me && me.role === 'admin') loadAdminUsers();
@@ -730,7 +856,10 @@
         me = {account: j.account, name: j.name, role: j.role};
         renderUser(); closeLogin();
         toast(j.role === 'admin' ? '管理员登录成功' : (reg ? '注册成功，已登录' : '登录成功'));
-        if(j.role === 'admin') document.getElementById('admin-panel').scrollIntoView({behavior:'smooth'});
+        if(j.role === 'admin'){
+          if(!isHome()) location.hash = '#/';
+          setTimeout(function(){ document.getElementById('admin-panel').scrollIntoView({behavior:'smooth'}); }, 80);
+        }
       })
       .catch(function(e){ showMsg(e.message); })
       .finally(function(){ btn.disabled = false; btn.textContent = reg ? '注册' : '登录'; });
@@ -739,6 +868,26 @@
     var el = document.getElementById(id);
     if(el) el.addEventListener('keydown', function(e){ if(e.key === 'Enter') modal.querySelector('.submit').click(); });
   });
+  modal.querySelector('.forgot').addEventListener('click', function(e){
+    e.preventDefault(); showMsg('忘记密码请联系管理员重置');
+  });
+  function doLogout(){
+    api('/api/logout', {method:'POST'}).catch(function(){});
+    setToken(''); me = null; renderUser(); toast('已退出登录');
+  }
+  function handleUserClick(e){
+    if(e && e.target.closest('.logout')){ doLogout(); return; }
+    if(!me){ openLogin(); return; }
+    if(me.role === 'admin'){
+      if(!isHome()) location.hash = '#/';
+      setTimeout(function(){
+        document.getElementById('admin-panel').scrollIntoView({behavior:'smooth'});
+        loadAdminUsers();
+      }, 80);
+      return;
+    }
+    doLogout();
+  }
   /* 恢复登录状态 */
   if(token()){
     api('/api/me').then(function(j){
@@ -757,22 +906,25 @@
       ' ' + w.desc + (w.low != null && w.high != null ? ' · ' + w.low + '° / ' + w.high + '°' : '');
   }).catch(function(){});
 
-
-  /* 右上角 登录 / 注册 */
-  document.querySelector('.user').addEventListener('click', function(){
-    if(!me){ openLogin(); return; }
-    if(me.role === 'admin'){
-      document.getElementById('admin-panel').scrollIntoView({behavior:'smooth'});
-      loadAdminUsers();
+  function needLoginFor(kind, reason){
+    if(me){
+      if(kind === 'cloud') toast('已登录，个人云盘即将开放');
+      else if(kind === 'downloads') toast('已登录，下载记录即将开放');
+      else toast('已登录，内容即将开放');
       return;
     }
-    api('/api/logout', {method:'POST'}).catch(function(){});
-    setToken(''); me = null; renderUser(); toast('已退出登录');
-  });
+    if(reason){ openLogin(reason); return; }
+    if(kind === 'cloud') openLogin('进入个人云盘需要先登录');
+    else if(kind === 'downloads') openLogin('查看下载记录需要先登录');
+    else if(kind === 'res') openLogin('查看资源内容或下载需要先登录');
+    else openLogin();
+  }
 
-  /* 资源内容、查看详情、下载 */
+  document.querySelector('.user').addEventListener('click', handleUserClick);
+
   document.querySelectorAll('.recommend .card').forEach(function(card){
     card.addEventListener('click', function(e){
+      if(e.target.closest('a.ext-link')) return;
       var t = e.target.closest('a');
       var isDl = t && t.classList.contains('dl');
       if(me){ toast(isDl ? '已登录，下载即将开放' : '已登录，资源内容即将开放'); return; }
@@ -780,25 +932,77 @@
     });
   });
   document.querySelectorAll('.recommend .more').forEach(function(a){
-    a.addEventListener('click', function(){ if(me){ toast('已登录，全部资源即将开放'); return; } openLogin('浏览全部资源需要先登录'); });
+    a.addEventListener('click', function(e){ e.preventDefault(); if(me){ toast('已登录，全部资源即将开放'); return; } openLogin('浏览全部资源需要先登录'); });
   });
 
-  /* 云盘入口 */
   document.querySelectorAll('.cloud .drive, .cloud .more').forEach(function(el){
-    el.addEventListener('click', function(){ if(me){ toast('已登录，云盘入口即将开放'); return; } openLogin('进入云盘需要先登录'); });
+    el.addEventListener('click', function(e){
+      e.preventDefault();
+      needLoginFor(el.getAttribute('data-need') || 'cloud');
+    });
   });
 
-  /* 下拉菜单里的链接 */
   dd.addEventListener('click', function(e){
     var a = e.target.closest('a'); if(!a) return;
-    if(current === 'gongyi'){ closeDD(); return; } /* 公益内容可浏览 */
+    var r = a.getAttribute('data-route');
+    if(r){ closeDD(); return; } /* hash link, guest ok for charity */
+    var need = a.getAttribute('data-need');
+    if(need){
+      e.preventDefault();
+      needLoginFor(need, a.getAttribute('data-reason'));
+      return;
+    }
+    if(current === 'gongyi'){ closeDD(); return; }
+    e.preventDefault();
     if(me){ toast('已登录，内容即将开放'); closeDD(); return; }
     openLogin(current === 'yunpan' ? '进入云盘需要先登录' : '查看资源内容或下载需要先登录');
   });
 
-  /* 首屏公益按钮：公益内容游客可浏览，不弹登录 */
+  document.querySelectorAll('.home-link').forEach(function(a){
+    a.addEventListener('click', function(e){ e.preventDefault(); location.hash = '#/'; });
+  });
+  document.querySelectorAll('.about-link').forEach(function(a){
+    a.addEventListener('click', function(e){ e.preventDefault(); location.hash = '#/about'; });
+  });
+
+  document.addEventListener('click', function(e){
+    if(e.target.closest('a.ext-link') || (e.target.closest('a.ext') && e.target.closest('a.ext').target === '_blank')) return;
+
+    var userOpen = e.target.closest('.user-open');
+    if(userOpen){ handleUserClick(e); return; }
+
+    var goDd = e.target.closest('[data-go-dd]');
+    if(goDd){
+      e.preventDefault();
+      var key = goDd.getAttribute('data-go-dd');
+      var openAfter = function(){
+        var item = document.querySelector('.nav .item[data-dd="' + key + '"]');
+        if(item) openDD(item);
+      };
+      if(!isHome()){
+        location.hash = '#/';
+        setTimeout(openAfter, 80);
+      } else {
+        openAfter();
+      }
+      return;
+    }
+
+    var routeEl = e.target.closest('[data-route]');
+    if(routeEl){
+      var rr = routeEl.getAttribute('data-route');
+      if(rr != null){
+        e.preventDefault();
+        location.hash = '#' + rr;
+      }
+    }
+  });
+
+  body.classList.add('home');
+  renderRoute();
 })();
 </script>
+
 
 </body>
 </html>
