@@ -2990,8 +2990,8 @@ function needLoginFor(kind, reason){
       +   '<div class="btn-row" style="justify-content:center;margin-top:18px"><button class="btn-s" type="button" id="pf-logout">退出登录</button></div>'
       + '</div>'
       + '<div class="stack">'
-      +   '<div class="panel"><h2>修改昵称</h2><div class="sub-title">昵称即对外显示的名称</div>'
-      +     '<form id="form-nick" autocomplete="off"><div class="form-row"><label for="pf-nick">新昵称</label><input type="text" id="pf-nick" maxlength="20" placeholder="请输入新的显示名称" value="' + esc(AUTH.nickname) + '"></div>'
+      +   '<div class="panel"><h2>修改昵称</h2><div class="sub-title">' + (isAdmin() ? '管理员昵称保存在服务器，保存后右上角与个人中心同步显示，刷新后仍在' : '昵称即对外显示的名称') + '</div>'
+      +     '<form id="form-nick" autocomplete="off"><div class="form-row"><label for="pf-nick">新昵称</label><input type="text" id="pf-nick" maxlength="24" placeholder="请输入新的显示名称" value="' + esc(AUTH.nickname) + '"></div>'
       +     '<div class="btn-row"><button class="btn-p" type="submit">保存昵称</button></div><div class="fmsg" id="msg-nick"></div></form></div>'
       +   '<div class="panel"><h2>修改密码</h2><div class="sub-title">' + (isAdmin() ? '管理员密码不在此修改，请在 Altare 环境变量 ADMIN_PASSWORD 中修改' : '需输入旧密码；新密码需输入两次进行双重校验') + '</div>'
       +     '<form id="form-pw" autocomplete="off">'
@@ -3026,10 +3026,12 @@ function needLoginFor(kind, reason){
       e.preventDefault();
       var v = document.getElementById('pf-nick').value.trim();
       if(!v){ setMsg('msg-nick', '昵称不能为空'); return; }
+      if(v.length > 24){ setMsg('msg-nick', '昵称不能超过 24 个字符'); return; }
       api('/api/profile', {method:'POST', body: JSON.stringify({nick: v})})
         .then(function(j){
           AUTH.nickname = j.name || v;
           applyAuthUI();
+          var nickInput = document.getElementById('pf-nick'); if(nickInput) nickInput.value = AUTH.nickname;
           var sh = document.getElementById('pf-nick-show'); if(sh) sh.textContent = AUTH.nickname;
           setMsg('msg-nick', '昵称已保存', true);
         })
@@ -4042,7 +4044,7 @@ if(!token()) return;
 api('/api/me?light=1').then(function(j){
 if(j && j.banned){ showBanOverlay(j.banReason); }
 else if(j && j.guest){ logout(); showMsg('登录已失效，请重新登录'); }
-else if(j && !j.guest && (j.canAccessHiddenPage !== AUTH.canAccessHiddenPage || !!j.mustChangePassword !== AUTH.mustChangePassword)){ setAuth(j); renderRoute(); }
+else if(j && !j.guest && (j.name !== AUTH.nickname || j.canAccessHiddenPage !== AUTH.canAccessHiddenPage || !!j.mustChangePassword !== AUTH.mustChangePassword)){ var keepAvatar = AUTH.avatar; setAuth(j); AUTH.avatar = keepAvatar; applyAuthUI(); renderRoute(); }
 }).catch(function(){});
 }, 3000);
 })();

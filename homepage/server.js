@@ -14,7 +14,7 @@ const GH = 'https://api.github.com/repos/13029440930/cortis-user-data/contents/h
 const LOCAL_USERS = path.join(__dirname, 'users.local.json');
 const LOCAL_ABOUT = path.join(__dirname, 'about.local.json');
 const LOCAL_HIDDEN = path.join(__dirname, 'hidden-messages.local.json');
-const ABOUT_DEFAULT = { name: '暂未公开', intro: '暂未公开', role: '暂未公开', email: '暂未公开', phone: '暂未公开', other: '暂未公开', adminAvatar: '' };
+const ABOUT_DEFAULT = { name: '暂未公开', intro: '暂未公开', role: '暂未公开', email: '暂未公开', phone: '暂未公开', other: '暂未公开', adminAvatar: '', adminName: '大王' };
 
 async function ghFile(name) {
   const r = await fetch(GH + name, {
@@ -63,15 +63,19 @@ async function saveAbout(about, sha) {
   fs.writeFileSync(LOCAL_ABOUT, JSON.stringify(about, null, 2));
 }
 
-// 管理员头像存 about.json 的 adminAvatar 字段（管理员无 users.json 记录）；
-// 内存缓存避免 3 秒心跳 /api/me 每次都读 GitHub，上传/删除时更新缓存。
-let adminAvatarCache = null; // null=未加载
-async function getAdminAvatar() {
-  if (adminAvatarCache !== null) return adminAvatarCache;
-  try { const { about } = await loadAbout(); adminAvatarCache = about.adminAvatar || ''; }
-  catch (e) { return ''; }
-  return adminAvatarCache;
+// 管理员头像/昵称存 about.json 的 adminAvatar/adminName 字段（管理员无 users.json 记录）；
+// 内存缓存避免 3 秒心跳 /api/me 每次都读 GitHub，上传/删除/改名时更新缓存。
+let adminProfileCache = null; // null=未加载
+async function getAdminProfile() {
+  if (adminProfileCache !== null) return adminProfileCache;
+  try {
+    const { about } = await loadAbout();
+    adminProfileCache = { avatar: about.adminAvatar || '', name: String(about.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName };
+  } catch (e) { return { avatar: '', name: ABOUT_DEFAULT.adminName }; }
+  return adminProfileCache;
 }
+async function getAdminAvatar() { return (await getAdminProfile()).avatar; }
+async function getAdminName() { return (await getAdminProfile()).name; }
 // 头像校验：只接受 jpeg/png/webp 的 data URL，校验 base64 结构与文件魔数，上限 200KB；不接受 SVG/任意 URL
 const AVATAR_MAX = 200 * 1024;
 function parseAvatar(dataUrl) {
@@ -283,7 +287,14 @@ const server = http.createServer(async (req, res) => {
       let canAccessHiddenPage = s.role === 'admin';
       let mustChangePassword = false, hasSecurityQuestion = false, securityQuestion = '';
       let avatar = null;
-      if (s.role === 'admin') avatar = (await getAdminAvatar()) || null;
+      let name = s.name;
+      if (s.role === 'admin') {
+        const adminProfile = await getAdminProfile();
+        avatar = adminProfile.avatar || null;
+        name = adminProfile.name;
+        const storedSession = sessions.get(s.token);
+        if (storedSession) storedSession.name = name;
+      }
       if (s.role !== 'admin') {
         const { users } = await loadUsers();
         const usr = users[s.account];
@@ -296,7 +307,7 @@ const server = http.createServer(async (req, res) => {
         securityQuestion = usr.securityQuestion || '';
         avatar = usr.avatar || null;
       }
-      const me = { account: s.account, name: s.name, role: s.role, createdAt, canAccessHiddenPage, mustChangePassword, hasSecurityQuestion, securityQuestion, avatar };
+      const me = { account: s.account, name, role: s.role, createdAt, canAccessHiddenPage, mustChangePassword, hasSecurityQuestion, securityQuestion, avatar };
       if (u.searchParams.get('light')) delete me.avatar; // 3 秒心跳用，避免反复传头像数据
       return send(res, me);
     }
@@ -318,7 +329,7 @@ const server = http.createServer(async (req, res) => {
         const { about, sha } = await loadAbout();
         about.adminAvatar = avatar || '';
         await saveAbout(about, sha);
-        adminAvatarCache = about.adminAvatar;
+        adminProfileCache = { avatar: about.adminAvatar, name: String(about.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName };
         return send(res, { ok: true, avatar });
       }
       const { users, sha } = await loadUsers();
@@ -334,10 +345,19 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/profile' && req.method === 'POST') {
       const s = getSession(req);
       if (!s) return send(res, { error: '请先登录' }, 401);
-      if (s.role === 'admin') return send(res, { error: '管理员昵称固定为大王，如需修改请联系站点维护者' }, 400);
       const b = await readBody(req);
-      const nick = String(b.nick || b.nickname || '').trim().slice(0, 24);
-      if (!nick) return send(res, { error: '昵称不能为空' }, 400);
+      const rawNick = String(b.nick || b.nickname || '').trim();
+      if (!rawNick) return send(res, { error: '昵称不能为空' }, 400);
+      if (s.role === 'admin') {
+        if (rawNick.length > 24) return send(res, { error: '昵称不能超过 24 个字符' }, 400);
+        const { about, sha } = await loadAbout();
+        about.adminName = rawNick;
+        await saveAbout(about, sha);
+        adminProfileCache = { avatar: about.adminAvatar || '', name: rawNick };
+        for (const sess of sessions.values()) if (sess.role === 'admin') sess.name = rawNick;
+        return send(res, { ok: true, account: s.account, name: rawNick, role: s.role });
+      }
+      const nick = rawNick.slice(0, 24);
       const { users, sha } = await loadUsers();
       if (!users[s.account]) return send(res, { error: '账号不存在' }, 404);
       if (users[s.account].banned) return send(res, { error: '账号已被禁用', banned: true, banReason: users[s.account].banReason || '' }, 403);
@@ -454,13 +474,17 @@ const server = http.createServer(async (req, res) => {
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
       const b = await readBody(req);
       const { about: existing, sha } = await loadAbout();
-      const about = { adminAvatar: existing.adminAvatar || '' }; // 头像不走关于页编辑，避免被覆盖
+      const about = {
+        adminAvatar: existing.adminAvatar || '',
+        adminName: String(existing.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName,
+      }; // 头像/管理员昵称不走关于页编辑，避免被覆盖
       for (const k of Object.keys(ABOUT_DEFAULT)) {
-        if (k === 'adminAvatar') continue;
+        if (k === 'adminAvatar' || k === 'adminName') continue;
         const v = String(b[k] || '').trim().slice(0, k === 'intro' ? 500 : 120);
         about[k] = v || ABOUT_DEFAULT[k];
       }
       await saveAbout(about, sha);
+      adminProfileCache = { avatar: about.adminAvatar, name: about.adminName };
       return send(res, about);
     }
 
@@ -498,9 +522,10 @@ const server = http.createServer(async (req, res) => {
       // 管理员：谷歌邮箱 + 服务器环境变量里的管理员密码，与普通用户共用登录口
       if (ADMIN_EMAIL && ADMIN_PASSWORD && account === ADMIN_EMAIL && safeEqual(pass, ADMIN_PASSWORD)) {
         fails.delete(ip);
-        const sess = newSession(account, '大王', 'admin', b.remember !== false);
+        const adminProfile = await getAdminProfile();
+        const sess = newSession(account, adminProfile.name, 'admin', b.remember !== false);
         logAuth(req, ip, account, '管理员登录');
-        return send(res, { ...sess, account, name: '大王', role: 'admin', avatar: (await getAdminAvatar()) || null, canAccessHiddenPage: true, mustChangePassword: false, hasSecurityQuestion: false, securityQuestion: '' });
+        return send(res, { ...sess, account, name: adminProfile.name, role: 'admin', avatar: adminProfile.avatar || null, canAccessHiddenPage: true, mustChangePassword: false, hasSecurityQuestion: false, securityQuestion: '' });
       }
       const { users } = await loadUsers();
       const usr = users[account];
