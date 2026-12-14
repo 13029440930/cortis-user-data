@@ -24,6 +24,6 @@ http.createServer(async(req,res)=>{
         }catch(e){res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:String(e)}));}
       });return;
     }
-    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(fs.readFileSync('index.html'));
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(fs.readFileSync(req.url.startsWith('/workbench')?'workbench.html':'index.html'));
   }catch(e){res.writeHead(500);res.end('error');}
 }).listen(PORT,'0.0.0.0',()=>console.log('live',PORT));

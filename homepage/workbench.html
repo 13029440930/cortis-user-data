@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大王工作台</title>
+<style>*{box-sizing:border-box;margin:0}body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#101014;color:#f2f0ea;padding:28px 18px 48px}.wrap{max-width:900px;margin:auto}h1{font-size:42px}h1 em{font-style:normal;color:#c9a86a}.sub{color:#a8a49a;margin:10px 0 28px}h2{font-size:19px;margin:32px 0 14px;color:#c9a86a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.card{background:#1a1a20;border:1px solid #2b2b33;border-radius:16px;padding:18px;color:#f2f0ea;text-decoration:none;display:block}.card b{display:block;margin-bottom:8px}.card span{color:#a8a49a;font-size:14px;line-height:1.7}.item{padding:13px 0;border-bottom:1px solid #26262e}.item a{color:#f2f0ea;text-decoration:none}.item span{color:#8f8a7d;font-size:13px;margin-left:8px}#weather{font-size:17px;line-height:1.9}</style></head>
+<body><main class="wrap"><h1>大王工作台<em>。</em></h1><p class="sub">每日播报 · 服务导航 · 软件直达</p>
+<h2>大连天气</h2><div class="card" id="weather">加载中...</div>
+<h2>GitHub 每日热点</h2><div id="hot">加载中...</div>
+<h2>服务导航</h2><div class="grid">
+<a class="card" href="https://www.fangxiahao.qd.je/"><b>个人主页</b><span>联系方式和管理员后台</span></a>
+<a class="card" href="https://github.com/13029440930"><b>GitHub</b><span>我的仓库</span></a>
+<a class="card" href="https://dashboard.digitalplat.org/"><b>DigitalPlat</b><span>域名管理</span></a>
+<a class="card" href="https://console.altare.gg/"><b>Altare</b><span>主页服务器</span></a>
+<a class="card" href="https://make.fun/"><b>make.fun</b><span>海外赏金任务</span></a>
+</div>
+<h2>软件直达</h2><div class="grid">
+<a class="card" href="https://www.google.com/chrome/"><b>Chrome</b><span>浏览器官方下载</span></a>
+<a class="card" href="https://code.visualstudio.com/"><b>VS Code</b><span>编辑器官方下载</span></a>
+<a class="card" href="https://git-scm.com/downloads"><b>Git</b><span>官方下载</span></a>
+<a class="card" href="https://nodejs.org/"><b>Node.js</b><span>官方下载</span></a>
+</div></main>
+<script>
+fetch('https://api.open-meteo.com/v1/forecast?latitude=38.91&longitude=121.61&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai').then(r=>r.json()).then(v=>{weather.textContent=`大连现在 ${v.current.temperature_2m}℃，风速 ${v.current.wind_speed_10m} km/h，今天 ${v.daily.temperature_2m_min[0]}℃ 到 ${v.daily.temperature_2m_max[0]}℃。`}).catch(()=>weather.textContent='天气加载失败');
+const d=new Date(Date.now()-7*864e5).toISOString().slice(0,10);
+fetch(`https://api.github.com/search/repositories?q=created:>${d}&sort=stars&order=desc&per_page=8`).then(r=>r.json()).then(v=>{hot.innerHTML=v.items.map(x=>`<div class="item"><a href="${x.html_url}">${x.full_name}</a><span>★ ${x.stargazers_count}</span><div style="color:#a8a49a;margin-top:5px">${x.description||''}</div></div>`).join('')}).catch(()=>hot.textContent='热点加载失败');
+</script></body></html>
