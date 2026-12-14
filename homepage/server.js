@@ -14,7 +14,7 @@ const GH = 'https://api.github.com/repos/13029440930/cortis-user-data/contents/h
 const LOCAL_USERS = path.join(__dirname, 'users.local.json');
 const LOCAL_ABOUT = path.join(__dirname, 'about.local.json');
 const LOCAL_HIDDEN = path.join(__dirname, 'hidden-messages.local.json');
-const ABOUT_DEFAULT = { name: '暂未公开', intro: '暂未公开', role: '暂未公开', email: '暂未公开', phone: '暂未公开', other: '暂未公开' };
+const ABOUT_DEFAULT = { name: '暂未公开', intro: '暂未公开', role: '暂未公开', email: '暂未公开', phone: '暂未公开', other: '暂未公开', adminAvatar: '' };
 
 async function ghFile(name) {
   const r = await fetch(GH + name, {
@@ -61,6 +61,32 @@ async function loadAbout() {
 async function saveAbout(about, sha) {
   if (process.env.GITHUB_TOKEN) return ghPut('about.json', about, sha);
   fs.writeFileSync(LOCAL_ABOUT, JSON.stringify(about, null, 2));
+}
+
+// 管理员头像存 about.json 的 adminAvatar 字段（管理员无 users.json 记录）；
+// 内存缓存避免 3 秒心跳 /api/me 每次都读 GitHub，上传/删除时更新缓存。
+let adminAvatarCache = null; // null=未加载
+async function getAdminAvatar() {
+  if (adminAvatarCache !== null) return adminAvatarCache;
+  try { const { about } = await loadAbout(); adminAvatarCache = about.adminAvatar || ''; }
+  catch (e) { return ''; }
+  return adminAvatarCache;
+}
+// 头像校验：只接受 jpeg/png/webp 的 data URL，校验 base64 结构与文件魔数，上限 200KB；不接受 SVG/任意 URL
+const AVATAR_MAX = 200 * 1024;
+function parseAvatar(dataUrl) {
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(dataUrl || ''));
+  if (!m) return { error: '只支持 JPG/PNG/WebP 图片' };
+  const buf = Buffer.from(m[2], 'base64');
+  if (!buf.length) return { error: '图片数据无效' };
+  if (buf.length > AVATAR_MAX) return { error: '头像图片不能超过 200KB' };
+  if (buf.toString('base64').replace(/=+$/, '') !== m[2].replace(/=+$/, '')) return { error: '图片数据无效' };
+  const magicOk =
+    (m[1] === 'jpeg' && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ||
+    (m[1] === 'png' && buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 && buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a) ||
+    (m[1] === 'webp' && buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP');
+  if (!magicOk) return { error: '图片格式与内容不符' };
+  return { dataUrl: 'data:image/' + m[1] + ';base64,' + buf.toString('base64') };
 }
 
 // 隐藏纪念页留言：有 GITHUB_TOKEN 时存 GitHub homepage/hidden-messages.json；没有时存本地文件（仅本地测试）
@@ -167,11 +193,12 @@ function getSession(req) {
   return { token, ...s };
 }
 
-function readBody(req) {
+function readBody(req, limit) {
+  limit = limit || 65536;
   return new Promise((resolve) => {
-    let d = '';
-    req.on('data', (c) => { d += c; if (d.length > 65536) req.destroy(); });
-    req.on('end', () => { try { resolve(JSON.parse(d || '{}')); } catch (e) { resolve({}); } });
+    let d = '', tooLarge = false;
+    req.on('data', (c) => { if (tooLarge) return; d += c; if (d.length > limit) { tooLarge = true; d = ''; } });
+    req.on('end', () => { if (tooLarge) return resolve({ __tooLarge: true }); try { resolve(JSON.parse(d || '{}')); } catch (e) { resolve({}); } });
     req.on('error', () => resolve({}));
   });
 }
@@ -255,6 +282,8 @@ const server = http.createServer(async (req, res) => {
       let createdAt = null;
       let canAccessHiddenPage = s.role === 'admin';
       let mustChangePassword = false, hasSecurityQuestion = false, securityQuestion = '';
+      let avatar = null;
+      if (s.role === 'admin') avatar = (await getAdminAvatar()) || null;
       if (s.role !== 'admin') {
         const { users } = await loadUsers();
         const usr = users[s.account];
@@ -265,8 +294,41 @@ const server = http.createServer(async (req, res) => {
         mustChangePassword = !!usr.mustChangePassword;
         hasSecurityQuestion = !!usr.securityAnswerHash;
         securityQuestion = usr.securityQuestion || '';
+        avatar = usr.avatar || null;
       }
-      return send(res, { account: s.account, name: s.name, role: s.role, createdAt, canAccessHiddenPage, mustChangePassword, hasSecurityQuestion, securityQuestion });
+      const me = { account: s.account, name: s.name, role: s.role, createdAt, canAccessHiddenPage, mustChangePassword, hasSecurityQuestion, securityQuestion, avatar };
+      if (u.searchParams.get('light')) delete me.avatar; // 3 秒心跳用，避免反复传头像数据
+      return send(res, me);
+    }
+
+    // 头像上传/删除：POST {avatar: dataUrl} 保存，POST {avatar: null} 或 DELETE 删除恢复默认
+    if (u.pathname === '/api/avatar' && (req.method === 'POST' || req.method === 'DELETE')) {
+      const s = getSession(req);
+      if (!s) return send(res, { error: '请先登录' }, 401);
+      if (s.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: s.banReason || '' }, 403);
+      const b = req.method === 'DELETE' ? { avatar: null } : await readBody(req, 400000);
+      if (b.__tooLarge) return send(res, { error: '头像图片不能超过 200KB' }, 413);
+      let avatar = null;
+      if (b.avatar !== null && b.avatar !== undefined && b.avatar !== '') {
+        const parsed = parseAvatar(b.avatar);
+        if (parsed.error) return send(res, { error: parsed.error }, 400);
+        avatar = parsed.dataUrl;
+      }
+      if (s.role === 'admin') {
+        const { about, sha } = await loadAbout();
+        about.adminAvatar = avatar || '';
+        await saveAbout(about, sha);
+        adminAvatarCache = about.adminAvatar;
+        return send(res, { ok: true, avatar });
+      }
+      const { users, sha } = await loadUsers();
+      const usr = users[s.account];
+      if (!usr) return send(res, { error: '账号不存在' }, 404);
+      if (usr.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: usr.banReason || '' }, 403);
+      if (usr.mustChangePassword) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
+      if (avatar) usr.avatar = avatar; else delete usr.avatar;
+      await saveUsers(users, sha);
+      return send(res, { ok: true, avatar });
     }
 
     if (u.pathname === '/api/profile' && req.method === 'POST') {
@@ -391,9 +453,10 @@ const server = http.createServer(async (req, res) => {
       const s = getSession(req);
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
       const b = await readBody(req);
-      const { sha } = await loadAbout();
-      const about = {};
+      const { about: existing, sha } = await loadAbout();
+      const about = { adminAvatar: existing.adminAvatar || '' }; // 头像不走关于页编辑，避免被覆盖
       for (const k of Object.keys(ABOUT_DEFAULT)) {
+        if (k === 'adminAvatar') continue;
         const v = String(b[k] || '').trim().slice(0, k === 'intro' ? 500 : 120);
         about[k] = v || ABOUT_DEFAULT[k];
       }
@@ -424,7 +487,7 @@ const server = http.createServer(async (req, res) => {
       await saveUsers(users, sha);
       const sess = newSession(account, nick, 'user', b.remember !== false);
       logAuth(req, ip, account, '注册');
-      return send(res, { ...sess, account, name: nick, role: 'user', canAccessHiddenPage: false, mustChangePassword: false, hasSecurityQuestion: !!sec.answerHash, securityQuestion: sec.question });
+      return send(res, { ...sess, account, name: nick, role: 'user', avatar: null, canAccessHiddenPage: false, mustChangePassword: false, hasSecurityQuestion: !!sec.answerHash, securityQuestion: sec.question });
     }
 
     if (u.pathname === '/api/login' && req.method === 'POST') {
@@ -437,7 +500,7 @@ const server = http.createServer(async (req, res) => {
         fails.delete(ip);
         const sess = newSession(account, '大王', 'admin', b.remember !== false);
         logAuth(req, ip, account, '管理员登录');
-        return send(res, { ...sess, account, name: '大王', role: 'admin', canAccessHiddenPage: true, mustChangePassword: false, hasSecurityQuestion: false, securityQuestion: '' });
+        return send(res, { ...sess, account, name: '大王', role: 'admin', avatar: (await getAdminAvatar()) || null, canAccessHiddenPage: true, mustChangePassword: false, hasSecurityQuestion: false, securityQuestion: '' });
       }
       const { users } = await loadUsers();
       const usr = users[account];
@@ -450,7 +513,7 @@ const server = http.createServer(async (req, res) => {
       const name = usr.nick || account.split('@')[0];
       const sess = newSession(account, name, usr.role || 'user', b.remember !== false);
       logAuth(req, ip, account, '登录');
-      return send(res, { ...sess, account, name, role: usr.role || 'user', canAccessHiddenPage: usr.canAccessHiddenPage === true, mustChangePassword: !!usr.mustChangePassword, hasSecurityQuestion: !!usr.securityAnswerHash, securityQuestion: usr.securityQuestion || '' });
+      return send(res, { ...sess, account, name, role: usr.role || 'user', avatar: usr.avatar || null, canAccessHiddenPage: usr.canAccessHiddenPage === true, mustChangePassword: !!usr.mustChangePassword, hasSecurityQuestion: !!usr.securityAnswerHash, securityQuestion: usr.securityQuestion || '' });
     }
 
     if (u.pathname === '/api/admin/users') {

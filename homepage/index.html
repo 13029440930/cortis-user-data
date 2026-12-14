@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>云站</title>
 <style>
   :root{
@@ -597,6 +598,147 @@
   #ban-overlay .ban-count{margin-top:40px;font-size:12px;letter-spacing:.2em;color:rgba(255,255,255,.5)}
   html.banned-lock, html.banned-lock body{overflow:hidden !important;height:100%}
   @media (max-width:640px){ #ban-overlay .ban-title{font-size:34px} #ban-overlay .ban-sub{font-size:17px} #ban-overlay .ban-lock{width:96px;height:96px} }
+
+  /* ================= 手机版适配（≤760px，不改变桌面版） ================= */
+  @media (max-width:760px){
+    html,body{overflow-x:clip}
+    img,svg,canvas,video{max-width:100%}
+    .wrap{margin:0 16px}
+    section{padding:64px 0}
+    .sec-head{margin-bottom:36px}
+    .sec-head h2{font-size:36px}
+    .sec-head p{font-size:18px}
+    .sec-head .more{font-size:17px}
+
+    /* 首屏轮播 */
+    .hero{height:min(760px,100svh);min-height:600px}
+    .hero-copy{top:54%;padding:0 22px}
+    .s2 .hero-copy{right:0;padding-left:22px}
+    .eyebrow{font-size:15px}
+    .hero h1{font-size:44px}
+    .hero .sub{font-size:19px}
+    .cta{flex-wrap:wrap;gap:14px;font-size:16px}
+    .btn{padding:10px 20px;font-size:16px}
+    .shield,.art-side,.leaf{width:240px;height:auto;right:-70px;opacity:.35}
+    .rings,.heart{width:340px;height:340px;right:-140px;opacity:.5}
+    .daily{bottom:78px;padding:0 16px}
+    .dots{bottom:26px;justify-content:flex-start;overflow-x:auto;padding:2px 12px;scrollbar-width:none}
+    .dots::-webkit-scrollbar{display:none}
+    .dots .d{flex:none}
+
+    /* 顶部栏：天气+用户一行，菜单第二行横滑 */
+    .topbar{height:116px}
+    .weather{left:14px;top:10px;gap:8px;max-width:46vw}
+    .weather .temp{font-size:27px}
+    .weather .meta{font-size:11px;min-width:0}
+    .weather .cond{white-space:nowrap}
+    .user{right:12px;top:10px;gap:7px;padding:4px 11px 4px 4px;max-width:52vw}
+    .user .avatar{width:26px;height:26px;flex:none}
+    .user .avatar svg{width:26px;height:26px}
+    .user .name{font-size:13px;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .user .login,.user .logout{font-size:12px;padding-left:7px;white-space:nowrap}
+    .nav{left:12px;right:12px;top:58px;transform:none;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .nav::-webkit-scrollbar{display:none}
+    .nav .brand{padding:0 10px 0 8px;white-space:nowrap;flex:none}
+    .nav .item{padding:7px 12px;white-space:nowrap;flex:none}
+    .scrim{top:116px}
+    .dropdown{left:12px;right:12px;top:122px;width:auto;max-height:calc(100svh - 140px);overflow-y:auto;padding:24px 20px 20px;transform:translateY(-8px)}
+    body.navopen .dropdown{transform:none}
+    .dd-grid{grid-template-columns:1fr 1fr;gap:20px 16px}
+    .dd-col a{font-size:17px;margin-bottom:10px;word-break:break-word}
+    .dd-col.small a{font-size:14px}
+
+    /* 子页顶部栏：品牌+用户一行，菜单第二行横滑 */
+    .sub-top{height:auto}
+    .sub-top .inner{margin:0 16px;height:auto;min-height:56px;flex-wrap:wrap;padding-top:8px}
+    .sub-top .user-light{gap:7px;padding:4px 11px 4px 4px;max-width:58vw}
+    .sub-top .user-light .avatar{width:26px;height:26px;flex:none}
+    .sub-top .user-light .avatar svg{width:26px;height:26px}
+    .sub-top .user-light .name{font-size:13px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sub-top .user-light .login,.sub-top .user-light .logout{font-size:12px;padding-left:7px;white-space:nowrap}
+    .sub-top .nav-light{position:static;transform:none;order:3;width:100%;justify-content:flex-start;overflow-x:auto;margin:8px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .sub-top .nav-light::-webkit-scrollbar{display:none}
+    .sub-top .nav-light .item{padding:7px 12px;flex:none}
+
+    /* 卡片与云盘单列 */
+    .rec{grid-template-columns:1fr}
+    .card{height:400px;padding:36px 22px 0;border-radius:24px}
+    .card h3{font-size:26px}
+    .tool-art{width:min(260px,82vw)}
+    .ill-code,.ill-film,.ill-book{max-width:86vw}
+    .drives{grid-template-columns:1fr}
+    .drive{height:280px;padding:28px 24px}
+    .drive .ic{margin-bottom:36px}
+    .drive .go{left:24px;bottom:24px}
+    .cloud-panel{padding:22px 18px}
+    footer .wrap{flex-direction:column;gap:8px;text-align:center;align-items:center}
+
+    /* 子页通用 */
+    .page-hero{padding:44px 0 34px}
+    .page-hero h1{font-size:34px}
+    .page-hero .lead{font-size:17px}
+    .page-body{padding:28px 0 64px}
+    .panel{padding:22px 18px;border-radius:20px}
+    .panel h2{font-size:21px}
+    .about-edit-bar{right:16px;top:12px}
+    .kv{grid-template-columns:1fr 1fr}
+
+    /* 个人中心 */
+    .side-card .big-avatar{width:96px;height:96px}
+    .side-card .big-avatar svg{width:96px;height:96px}
+    .btn-row .btn-p,.btn-row .btn-s{flex:1;min-height:44px}
+    .form-row input[type=file]{max-width:100%;font-size:14px}
+
+    /* 管理后台：统计三格压缩，表格横滑 */
+    .stat-row{grid-template-columns:repeat(3,1fr);gap:8px}
+    .stat{padding:12px 10px;border-radius:14px}
+    .stat b{font-size:20px}
+    .stat span{font-size:11px}
+    .admin-tabs{display:flex;width:100%}
+    .admin-tabs span{flex:1;text-align:center;padding:8px 6px}
+    .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    table.tbl{min-width:720px}
+
+    /* 弹窗适配小屏 */
+    .modal-bg{padding:14px}
+    .modal{width:100%;max-width:440px;padding:32px 22px 26px;border-radius:22px}
+    .modal h3{font-size:24px}
+    .tabs span{padding:7px 20px}
+    .remember-row{flex-wrap:wrap}
+    .remember-row small{margin-left:24px}
+    .v5-bg{padding:12px}
+    .v5-dialog{padding:30px 20px 24px;border-radius:22px}
+    .v5-dialog h3{font-size:23px}
+    .v5-dialog .fp-tabs span{padding:7px 12px}
+    .notice{width:calc(100vw - 28px);max-width:400px;padding:32px 22px 26px}
+    .notice .notice-text{font-size:21px}
+    .notice .n-actions button{min-width:0;flex:1}
+
+    /* 隐藏纪念页 */
+    .love-back{left:12px;top:12px;padding:8px 13px;font-size:13px}
+    .love-music{right:12px;top:12px;padding:7px 12px;font-size:13px}
+    .love-wrap{max-width:calc(100% - 32px);padding:84px 0 56px}
+    .love-hero{margin-bottom:32px}
+    .love-hero h1{font-size:38px}
+    .love-hero p{font-size:16px}
+    .love-card{padding:22px 18px;border-radius:20px}
+    .love-couple{gap:18px}
+    .love-ava{width:88px;height:88px;font-size:34px}
+    .love-heart-mid{font-size:30px}
+    .love-stats{grid-template-columns:1fr}
+    .love-count{grid-template-columns:1fr 1fr}
+    .love-album{grid-template-columns:1fr 1fr}
+    .love-two{grid-template-columns:1fr}
+    .love-stat .num{font-size:36px}
+    .love-music-panel{gap:14px}
+    .love-disc{width:64px;height:64px}
+  }
+  @media (max-width:400px){
+    .hero h1{font-size:38px}
+    .user .name,.sub-top .user-light .name{max-width:40px}
+    .dd-grid{grid-template-columns:1fr}
+    .love-album{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body class="">
@@ -2341,7 +2483,7 @@ return j;
 });
 }
 function setAuth(j){
-AUTH = { loggedIn:true, role:j.role || 'user', nickname:j.name || j.account || '', account:j.account || '', avatar:null, canAccessHiddenPage: j.canAccessHiddenPage === true, mustChangePassword: !!j.mustChangePassword, hasSecurityQuestion: !!j.hasSecurityQuestion, securityQuestion: j.securityQuestion || ''};
+AUTH = { loggedIn:true, role:j.role || 'user', nickname:j.name || j.account || '', account:j.account || '', avatar:(j.avatar && /^data:image\/(jpeg|png|webp);base64,/.test(j.avatar)) ? j.avatar : null, canAccessHiddenPage: j.canAccessHiddenPage === true, mustChangePassword: !!j.mustChangePassword, hasSecurityQuestion: !!j.hasSecurityQuestion, securityQuestion: j.securityQuestion || ''};
 applyAuthUI();
 if(AUTH.mustChangePassword) openForce();
 }
@@ -2371,7 +2513,7 @@ function isLogged(){ return AUTH.loggedIn; }
       if(lg){ lg.textContent = AUTH.loggedIn ? '退出' : '登录 / 注册'; lg.classList.toggle('logout', AUTH.loggedIn); }
       var av = u.querySelector('.avatar');
       if(av){
-        if(AUTH.loggedIn && AUTH.avatar) av.innerHTML = '<img src="' + AUTH.avatar + '" alt="头像">';
+        if(AUTH.loggedIn && AUTH.avatar) av.innerHTML = '<img src="' + esc(AUTH.avatar) + '" alt="头像">';
         else av.innerHTML = light ? AVATAR_SVG_LIGHT : AVATAR_SVG_DARK;
       }
       u.title = AUTH.loggedIn ? (isAdmin() ? '管理员' : '普通用户') + '：' + label : '';
@@ -2644,6 +2786,15 @@ else renderRoute();
   nav.querySelectorAll('.item:not(.dd)').forEach(function(item){
     item.addEventListener('mouseenter', scheduleClose);
   });
+  nav.querySelectorAll('.item.dd').forEach(function(item){
+    item.addEventListener('click', function(){
+      if(!window.matchMedia('(max-width:760px)').matches) return;
+      if(body.classList.contains('navopen') && item.classList.contains('open')) closeDD();
+      else openDD(item);
+    });
+  });
+  document.querySelector('.scrim').addEventListener('click', closeDD);
+  dd.addEventListener('click', function(e){ if(e.target.closest('a')) closeDD(); });
   dd.addEventListener('mouseenter', function(){ clearTimeout(closeT); });
   dd.addEventListener('mouseleave', scheduleClose);
   document.querySelector('.scrim').addEventListener('mouseenter', scheduleClose);
@@ -2833,7 +2984,7 @@ function needLoginFor(kind, reason){
       + '</div></section>'
       + '<section class="page-body"><div class="wrap"><div class="pg-grid">'
       + '<div class="panel side-card">'
-      +   '<div class="big-avatar" id="pf-avatar-big">' + (AUTH.avatar ? '<img src="' + AUTH.avatar + '" alt="头像">' : '<svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="5" fill="#86868b"/><path d="M5.5 27c1.2-5.2 5-7.6 9.5-7.6s8.3 2.4 9.5 7.6z" fill="#86868b"/></svg>') + '</div>'
+      +   '<div class="big-avatar" id="pf-avatar-big">' + (AUTH.avatar ? '<img src="' + esc(AUTH.avatar) + '" alt="头像">' : '<svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="5" fill="#86868b"/><path d="M5.5 27c1.2-5.2 5-7.6 9.5-7.6s8.3 2.4 9.5 7.6z" fill="#86868b"/></svg>') + '</div>'
       +   '<div class="nick" id="pf-nick-show">' + esc(AUTH.nickname) + '</div>'
       +   '<div class="role">当前身份：' + roleText + (AUTH.account ? ' · ' + esc(AUTH.account) : '') + '</div>'
       +   '<div class="btn-row" style="justify-content:center;margin-top:18px"><button class="btn-s" type="button" id="pf-logout">退出登录</button></div>'
@@ -2856,10 +3007,10 @@ function needLoginFor(kind, reason){
       +     '<div class="form-row"><label for="pf-sec-pass">当前密码</label><input type="password" id="pf-sec-pass" autocomplete="current-password" placeholder="请输入当前密码"></div>'
       +     '<div class="btn-row"><button class="btn-p" type="submit">保存保密问题</button></div><div class="fmsg" id="msg-sec"></div></form>')
       +   '</div>'
-      +   '<div class="panel"><h2>修改头像</h2><div class="sub-title">头像上传即将开放</div>'
-      +     '<form id="form-avatar"><div class="form-row"><label for="pf-file">选择图片</label><input type="file" id="pf-file" accept="image/*"></div>'
-      +     '<div class="btn-row"><button class="btn-p" type="submit">上传头像</button></div><div class="fmsg" id="msg-avatar"></div>'
-      +     '<div class="hint">选择图片可预览效果；头像上传即将开放，暂未保存。</div></form></div>'
+      +   '<div class="panel"><h2>修改头像</h2><div class="sub-title">支持 JPG/PNG/WebP，自动居中裁剪为正方形保存</div>'
+      +     '<form id="form-avatar"><div class="form-row"><label for="pf-file">选择图片</label><input type="file" id="pf-file" accept="image/jpeg,image/png,image/webp"></div>'
+      +     '<div class="btn-row"><button class="btn-p" type="submit">上传头像</button><button class="btn-s" type="button" id="pf-avatar-del">删除头像</button></div><div class="fmsg" id="msg-avatar"></div>'
+      +     '<div class="hint">选择图片后点「上传头像」保存，刷新后仍在；删除后恢复默认头像。</div></form></div>'
       + '</div>'
       + '</div></div></section>';
   }
@@ -2923,22 +3074,59 @@ function needLoginFor(kind, reason){
           .catch(function(err){ setMsg('msg-sec', err.message); });
       });
     }
+    var DEFAULT_AVATAR_SVG = '<svg viewBox="0 0 30 30"><circle cx="15" cy="12" r="5" fill="#86868b"/><path d="M5.5 27c1.2-5.2 5-7.6 9.5-7.6s8.3 2.4 9.5 7.6z" fill="#86868b"/></svg>';
+    function showBigAvatar(){
+      var big = document.getElementById('pf-avatar-big');
+      if(big) big.innerHTML = AUTH.avatar ? '<img src="' + esc(AUTH.avatar) + '" alt="头像">' : DEFAULT_AVATAR_SVG;
+    }
     document.getElementById('pf-file').addEventListener('change', function(e){
       var f = e.target.files && e.target.files[0];
       if(!f) return;
-      if(!/^image\//.test(f.type)){ setMsg('msg-avatar', '请选择图片文件'); return; }
-      var reader = new FileReader(); /* 仅用于本地预览 */
-      reader.onload = function(){
-        pendingAvatar = { file:f, dataUrl: reader.result };
+      if(!/^image\/(jpeg|png|webp)$/.test(f.type)){ setMsg('msg-avatar', '只支持 JPG/PNG/WebP 图片'); e.target.value = ''; return; }
+      var url = URL.createObjectURL(f);
+      var img = new Image();
+      img.onload = function(){
+        URL.revokeObjectURL(url);
+        var side = Math.min(img.naturalWidth, img.naturalHeight);
+        if(!side){ setMsg('msg-avatar', '图片读取失败，换一张试试'); return; }
+        var canvas = document.createElement('canvas');
+        canvas.width = 256; canvas.height = 256;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        if(dataUrl.length > 260000) dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+        if(dataUrl.length > 260000) dataUrl = canvas.toDataURL('image/jpeg', 0.45);
+        pendingAvatar = dataUrl;
         var big = document.getElementById('pf-avatar-big');
-        if(big) big.innerHTML = '<img src="' + reader.result + '" alt="头像预览">';
-        setMsg('msg-avatar', '已选择：' + f.name + '（仅预览，头像上传即将开放）', true);
+        if(big) big.innerHTML = '<img src="' + dataUrl + '" alt="头像预览">';
+        setMsg('msg-avatar', '已选择：' + f.name + '，点「上传头像」保存', true);
       };
-      reader.readAsDataURL(f);
+      img.onerror = function(){ URL.revokeObjectURL(url); setMsg('msg-avatar', '图片读取失败，换一张试试'); };
+      img.src = url;
     });
     document.getElementById('form-avatar').addEventListener('submit', function(e){
       e.preventDefault();
-      setMsg('msg-avatar', '头像上传即将开放，暂未保存');
+      if(!pendingAvatar){ setMsg('msg-avatar', '请先选择图片'); return; }
+      api('/api/avatar', {method:'POST', body: JSON.stringify({avatar: pendingAvatar})})
+        .then(function(j){
+          AUTH.avatar = j.avatar || pendingAvatar;
+          pendingAvatar = null;
+          document.getElementById('pf-file').value = '';
+          applyAuthUI(); showBigAvatar();
+          setMsg('msg-avatar', '头像已保存', true);
+        })
+        .catch(function(err){ setMsg('msg-avatar', err.message); });
+    });
+    document.getElementById('pf-avatar-del').addEventListener('click', function(){
+      if(!AUTH.avatar && !pendingAvatar){ setMsg('msg-avatar', '当前没有头像'); return; }
+      api('/api/avatar', {method:'POST', body: JSON.stringify({avatar: null})})
+        .then(function(){
+          AUTH.avatar = null; pendingAvatar = null;
+          document.getElementById('pf-file').value = '';
+          applyAuthUI(); showBigAvatar();
+          setMsg('msg-avatar', '头像已删除，恢复默认', true);
+        })
+        .catch(function(err){ setMsg('msg-avatar', err.message); });
     });
   }
 
@@ -3851,7 +4039,7 @@ renderRoute();
 /* 登录状态心跳：被管理员禁用后服务端会话已失效，3 秒内自动踢下线 */
 setInterval(function(){
 if(!token()) return;
-api('/api/me').then(function(j){
+api('/api/me?light=1').then(function(j){
 if(j && j.banned){ showBanOverlay(j.banReason); }
 else if(j && j.guest){ logout(); showMsg('登录已失效，请重新登录'); }
 else if(j && !j.guest && (j.canAccessHiddenPage !== AUTH.canAccessHiddenPage || !!j.mustChangePassword !== AUTH.mustChangePassword)){ setAuth(j); renderRoute(); }
