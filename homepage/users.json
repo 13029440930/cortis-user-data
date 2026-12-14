@@ -3,9 +3,10 @@
     "nick": "1111",
     "pass": "scrypt:b75a8761229592b902d8919b4333eaf0:6acea5eb91e21329deeac67fae8ac673e8ecd183bdde8d2432ad5e9c1afea817e1ea70bbcd2a87c475c6efd017aa08c0c4b7bbb56696f7895954ede82938d80d",
     "role": "user",
-    "banned": false,
+    "banned": true,
     "canAccessHiddenPage": false,
-    "createdAt": "2026-12-14T15:56:09.130Z"
+    "createdAt": "2026-12-14T15:56:09.130Z",
+    "banReason": ""
   },
   "nafrog-test-20261214@example.com": {
     "nick": "奶蛙测试",
