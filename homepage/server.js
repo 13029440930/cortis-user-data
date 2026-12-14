@@ -13,6 +13,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const GH = 'https://api.github.com/repos/13029440930/cortis-user-data/contents/homepage/';
 const LOCAL_USERS = path.join(__dirname, 'users.local.json');
 const LOCAL_ABOUT = path.join(__dirname, 'about.local.json');
+const LOCAL_HIDDEN = path.join(__dirname, 'hidden-messages.local.json');
 const ABOUT_DEFAULT = { name: '暂未公开', intro: '暂未公开', role: '暂未公开', email: '暂未公开', phone: '暂未公开', other: '暂未公开' };
 
 async function ghFile(name) {
@@ -60,6 +61,30 @@ async function loadAbout() {
 async function saveAbout(about, sha) {
   if (process.env.GITHUB_TOKEN) return ghPut('about.json', about, sha);
   fs.writeFileSync(LOCAL_ABOUT, JSON.stringify(about, null, 2));
+}
+
+// 隐藏纪念页留言：有 GITHUB_TOKEN 时存 GitHub homepage/hidden-messages.json；没有时存本地文件（仅本地测试）
+async function loadHiddenMessages() {
+  if (process.env.GITHUB_TOKEN) {
+    const f = await ghFile('hidden-messages.json');
+    return { messages: Array.isArray(f.data) ? f.data : [], sha: f.sha };
+  }
+  try { return { messages: JSON.parse(fs.readFileSync(LOCAL_HIDDEN, 'utf8')), sha: null }; }
+  catch (e) { return { messages: [], sha: null }; }
+}
+async function saveHiddenMessages(messages, sha) {
+  if (process.env.GITHUB_TOKEN) return ghPut('hidden-messages.json', messages, sha);
+  fs.writeFileSync(LOCAL_HIDDEN, JSON.stringify(messages, null, 2));
+}
+
+// 隐藏页权限：管理员（大王本人）默认可进；普通用户默认无权限，由管理员在后台开启
+// （users.json 中 canAccessHiddenPage 字段），服务端每次校验，不只靠前端拦截。
+async function canAccessHidden(session) {
+  if (!session) return false;
+  if (session.role === 'admin') return true;
+  const { users } = await loadUsers();
+  const usr = users[session.account];
+  return !!(usr && !usr.banned && usr.canAccessHiddenPage === true);
 }
 
 function hashPass(pass) {
@@ -182,11 +207,14 @@ const server = http.createServer(async (req, res) => {
       const s = getSession(req);
       if (!s) return send(res, { guest: true });
       let createdAt = null;
+      let canAccessHiddenPage = s.role === 'admin';
       if (s.role !== 'admin') {
         const { users } = await loadUsers();
-        createdAt = users[s.account] ? users[s.account].createdAt || null : null;
+        const usr = users[s.account];
+        createdAt = usr ? usr.createdAt || null : null;
+        canAccessHiddenPage = !!(usr && !usr.banned && usr.canAccessHiddenPage === true);
       }
-      return send(res, { account: s.account, name: s.name, role: s.role, createdAt });
+      return send(res, { account: s.account, name: s.name, role: s.role, createdAt, canAccessHiddenPage });
     }
 
     if (u.pathname === '/api/profile' && req.method === 'POST') {
@@ -264,11 +292,11 @@ const server = http.createServer(async (req, res) => {
       if (ADMIN_EMAIL && account === ADMIN_EMAIL) return send(res, { error: '该账号不可注册' }, 400);
       const { users, sha } = await loadUsers();
       if (users[account]) return send(res, { error: '账号已被注册，换一个或直接登录' }, 400);
-      users[account] = { nick, pass: hashPass(pass), role: 'user', banned: false, createdAt: new Date().toISOString() };
+      users[account] = { nick, pass: hashPass(pass), role: 'user', banned: false, canAccessHiddenPage: false, createdAt: new Date().toISOString() };
       await saveUsers(users, sha);
       const token = newSession(account, nick, 'user');
       logAuth(req, ip, account, '注册');
-      return send(res, { token, account, name: nick, role: 'user' });
+      return send(res, { token, account, name: nick, role: 'user', canAccessHiddenPage: false });
     }
 
     if (u.pathname === '/api/login' && req.method === 'POST') {
@@ -281,7 +309,7 @@ const server = http.createServer(async (req, res) => {
         fails.delete(ip);
         const token = newSession(account, '大王', 'admin');
         logAuth(req, ip, account, '管理员登录');
-        return send(res, { token, account, name: '大王', role: 'admin' });
+        return send(res, { token, account, name: '大王', role: 'admin', canAccessHiddenPage: true });
       }
       const { users } = await loadUsers();
       const usr = users[account];
@@ -294,7 +322,7 @@ const server = http.createServer(async (req, res) => {
       const name = usr.nick || account.split('@')[0];
       const token = newSession(account, name, usr.role || 'user');
       logAuth(req, ip, account, '登录');
-      return send(res, { token, account, name, role: usr.role || 'user' });
+      return send(res, { token, account, name, role: usr.role || 'user', canAccessHiddenPage: usr.canAccessHiddenPage === true });
     }
 
     if (u.pathname === '/api/admin/users') {
@@ -302,7 +330,7 @@ const server = http.createServer(async (req, res) => {
       if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
       const { users } = await loadUsers();
       return send(res, Object.entries(users).map(([account, v]) => ({
-        account, name: v.nick || account, role: v.role || 'user', banned: !!v.banned, createdAt: v.createdAt || null,
+        account, name: v.nick || account, role: v.role || 'user', banned: !!v.banned, canAccessHiddenPage: v.canAccessHiddenPage === true, createdAt: v.createdAt || null,
       })));
     }
 
@@ -323,6 +351,41 @@ const server = http.createServer(async (req, res) => {
       await saveUsers(users, sha);
       if (users[account].banned) for (const [tok, sess] of sessions) if (sess.account === account) sessions.delete(tok);
       return send(res, { ok: true, account, banned: users[account].banned });
+    }
+
+    if (u.pathname === '/api/admin/hidden-permission' && req.method === 'POST') {
+      const s = getSession(req);
+      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
+      const b = await readBody(req);
+      const account = String(b.account || '').trim().toLowerCase();
+      const { users, sha } = await loadUsers();
+      if (!users[account]) return send(res, { error: '用户不存在' }, 404);
+      users[account].canAccessHiddenPage = b.canAccessHiddenPage === true;
+      await saveUsers(users, sha);
+      return send(res, { ok: true, account, canAccessHiddenPage: users[account].canAccessHiddenPage });
+    }
+
+    if (u.pathname === '/api/hidden/messages' && req.method === 'GET') {
+      const s = getSession(req);
+      if (!s) return send(res, { error: '请先登录' }, 401);
+      if (!(await canAccessHidden(s))) return send(res, { error: '你没有访问该专属页面的权限' }, 403);
+      const { messages } = await loadHiddenMessages();
+      return send(res, messages.map((m) => ({ from: m.from, text: m.text, time: m.time })));
+    }
+
+    if (u.pathname === '/api/hidden/messages' && req.method === 'POST') {
+      const s = getSession(req);
+      if (!s) return send(res, { error: '请先登录' }, 401);
+      if (!(await canAccessHidden(s))) return send(res, { error: '你没有访问该专属页面的权限' }, 403);
+      const b = await readBody(req);
+      const text = String(b.text || '').trim().slice(0, 300);
+      if (!text) return send(res, { error: '请先写下悄悄话内容' }, 400);
+      const from = String(b.from || '').trim().slice(0, 20) || s.name || '匿名';
+      const { messages, sha } = await loadHiddenMessages();
+      messages.unshift({ from, text, time: new Date().toISOString(), account: s.account });
+      if (messages.length > 200) messages.length = 200;
+      await saveHiddenMessages(messages, sha);
+      return send(res, { ok: true, messages: messages.map((m) => ({ from: m.from, text: m.text, time: m.time })) });
     }
 
     if (u.pathname === '/api/contacts' && req.method === 'GET') {

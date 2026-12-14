@@ -241,7 +241,7 @@
   .msg.show{display:block}
   .topbar{transition:background .3s}
 
-  /* ---------- 子页面（hash 路由） ---------- */
+  /* ---------- 子专题（hash 路由） ---------- */
   .view{display:none}
   .view.active{display:block}
   body.page .hero-home{display:none}
@@ -330,6 +330,7 @@
   .user-light .logout{color:var(--muted);border-left-color:#d2d2d7}
   .user .avatar img, .user-light .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 
+  /* 登录弹窗：身份由后台接口识别 */
 
   /* 趣味工具卡片插画 */
   .tool-art{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);width:260px;height:170px;border-radius:20px;background:#fff;
@@ -380,6 +381,7 @@
   table.tbl th{font-size:12px;color:var(--muted);font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid #e8e8ed;white-space:nowrap}
   table.tbl td{padding:12px;border-bottom:1px solid #f0f0f3;white-space:nowrap;color:var(--ink)}
   .mac-box{display:inline-block;min-width:150px;padding:5px 10px;border:1px dashed #c7c7cc;border-radius:8px;color:#86868b;background:#fafafa;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .sample-tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:980px;background:#fff4e5;color:#b25000;margin-left:8px;vertical-align:2px}
   .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
   .stat{background:#fff;border:1px solid #e8e8ed;border-radius:18px;padding:18px 20px}
   .stat b{display:block;font-size:28px;font-weight:700}
@@ -412,6 +414,115 @@
   .about-card .ph a{color:var(--blue)}
   @media (max-width: 1100px){
     .pg-grid,.tool-box,.stat-row,.inline-fields{grid-template-columns:1fr}
+  }
+
+
+  /* ================= 第四版新增：Logo 手型光标 + 提示弹窗 + #/hidden 情侣纪念页 ================= */
+  .nav .brand, .sub-top .brand{cursor:pointer}
+
+  /* 提示弹窗（复用登录弹窗的遮罩与卡片风格） */
+  .notice-bg{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+      background:rgba(0,0,0,.38);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+      opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s linear .28s}
+  .notice-bg.show{opacity:1;visibility:visible;transition:opacity .28s ease}
+  .notice{position:relative;width:400px;background:#fff;border-radius:26px;padding:40px 40px 32px;text-align:center;
+      box-shadow:0 40px 100px rgba(0,0,0,.35);color:var(--ink);transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+  .notice-bg.show .notice{transform:none}
+  .notice .close{position:absolute;right:18px;top:16px;width:30px;height:30px;border-radius:50%;background:#f5f5f7;color:#86868b;font-size:18px;line-height:30px;cursor:pointer;user-select:none}
+  .notice .n-ico{width:56px;height:56px;margin:0 auto 18px;border-radius:16px;background:#1d1d1f;display:flex;align-items:center;justify-content:center}
+  .notice .n-ico svg{width:28px;height:28px}
+  .notice .notice-text{font-size:24px;font-weight:700;letter-spacing:-.01em}
+  .notice .n-actions{margin-top:26px;display:flex;gap:12px;justify-content:center}
+  .notice .n-actions button{min-width:120px;height:46px;border-radius:980px;border:0;font-size:16px;font-family:inherit;cursor:pointer}
+  .notice .n-ok{background:#0071e3;color:#fff}
+  .notice .n-login{background:#f5f5f7;color:var(--ink)}
+
+  /* 管理后台：访问专属隐藏页权限开关（接 /api/admin/hidden-permission，后端保存并校验） */
+  .perm-switch{position:relative;width:46px;height:28px;border-radius:980px;border:0;background:#d2d2d7;cursor:pointer;transition:background .2s;vertical-align:middle;padding:0}
+  .perm-switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+  .perm-switch.on{background:#34c759}
+  .perm-switch.on::after{left:21px}
+  .perm-state{margin-left:8px;font-size:13px;color:var(--muted)}
+  .perm-msg{margin-top:12px;font-size:13px;color:#1d7a34;display:none}
+  .perm-msg.show{display:block}
+
+  /* ---------- #/hidden 情侣纪念页：独立温柔粉紫主题（样式均以 .love- 前缀限定，不影响其他页面） ---------- */
+  .love-page{position:relative;min-height:100vh;overflow:hidden;color:#5b3a55;
+      background:linear-gradient(165deg,#fff5f8 0%,#fbe9f3 35%,#f1e6fb 70%,#e9e3fb 100%);
+      font-family:var(--font)}
+  .love-page::before,.love-page::after{content:"";position:absolute;border-radius:50%;pointer-events:none;filter:blur(10px)}
+  .love-page::before{width:520px;height:520px;left:-160px;top:80px;background:radial-gradient(circle,rgba(255,170,205,.45),transparent 70%)}
+  .love-page::after{width:560px;height:560px;right:-180px;top:420px;background:radial-gradient(circle,rgba(190,160,245,.40),transparent 70%)}
+  .love-back{position:fixed;left:24px;top:18px;z-index:45;display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:980px;
+      background:rgba(255,255,255,.72);border:1px solid rgba(214,150,190,.45);color:#a0477e;font-size:14px;font-weight:500;cursor:pointer;
+      backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(180,110,160,.15)}
+  .love-back:hover{background:#fff}
+  .love-music{position:fixed;right:24px;top:18px;z-index:45;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:980px;
+      background:rgba(255,255,255,.72);border:1px solid rgba(214,150,190,.45);color:#a0477e;font-size:14px;cursor:pointer;
+      backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .love-music .m-ico{display:inline-block;width:18px;text-align:center}
+  .love-music.on .m-ico{animation:loveSpin 3s linear infinite}
+  @keyframes loveSpin{to{transform:rotate(360deg)}}
+  .love-hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+  .love-hearts i{position:absolute;top:-40px;color:rgba(232,120,170,.55);font-style:normal;animation:loveFall linear infinite}
+  @keyframes loveFall{0%{transform:translateY(-40px) translateX(0) rotate(0deg);opacity:0}10%{opacity:.9}100%{transform:translateY(110vh) translateX(30px) rotate(360deg);opacity:0}}
+  .love-wrap{position:relative;z-index:2;width:1080px;max-width:calc(100% - 48px);margin:0 auto;padding:110px 0 90px}
+  .love-hero{text-align:center;margin-bottom:48px}
+  .love-hero .kicker{font-size:15px;letter-spacing:.3em;color:#c06a9c}
+  .love-hero h1{margin-top:12px;font-size:60px;font-weight:700;letter-spacing:.02em;color:#8e3d72;
+      background:linear-gradient(90deg,#d6568f,#9b6ad6);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .love-hero p{margin-top:14px;font-size:18px;color:#9a6a8c}
+  .love-sample{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:980px;background:#fff0f6;border:1px solid #f3c6dc;color:#c0568e;font-size:12px;vertical-align:middle}
+  .love-card{background:rgba(255,255,255,.78);border:1px solid rgba(230,180,210,.55);border-radius:26px;padding:30px 32px;
+      box-shadow:0 14px 40px rgba(190,120,170,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .love-card h2{font-size:22px;font-weight:700;color:#8e3d72;margin-bottom:16px}
+  .love-couple{display:flex;align-items:center;justify-content:center;gap:48px;margin-bottom:28px}
+  .love-person{text-align:center}
+  .love-ava{width:128px;height:128px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:46px;color:#fff;
+      border:4px solid #fff;box-shadow:0 10px 30px rgba(200,120,170,.25)}
+  .love-ava.a{background:linear-gradient(150deg,#ffb3cf,#f07cab)}
+  .love-ava.b{background:linear-gradient(150deg,#c9b3f5,#9d7be0)}
+  .love-person .nm{font-size:20px;font-weight:600;color:#6e3f63}
+  .love-person .rl{font-size:13px;color:#a8809c;margin-top:4px}
+  .love-heart-mid{font-size:44px;color:#ec6a9f;animation:loveBeat 1.4s ease-in-out infinite}
+  @keyframes loveBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.12)}}
+  .love-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:28px}
+  .love-stat{text-align:center;padding:26px 16px}
+  .love-stat .lb{font-size:14px;color:#a06a90}
+  .love-stat .num{margin-top:8px;font-size:44px;font-weight:700;color:#c4468a;letter-spacing:-.01em}
+  .love-stat .num small{font-size:18px;font-weight:500;margin-left:4px}
+  .love-stat .sub{margin-top:6px;font-size:13px;color:#a8809c}
+  .love-count{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .love-cd{padding:18px 14px;border-radius:18px;background:linear-gradient(160deg,#fff7fb,#f6ecfb);border:1px solid #f1d3e4;text-align:center}
+  .love-cd .t{font-size:14px;color:#8e5a80}
+  .love-cd .n{margin-top:6px;font-size:30px;font-weight:700;color:#9b5bc4}
+  .love-cd .n small{font-size:14px;font-weight:500;margin-left:3px}
+  .love-cd .d{margin-top:4px;font-size:12px;color:#a8809c}
+  .love-album{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .love-photo{aspect-ratio:4/3;border-radius:18px;border:2px dashed #e6b4d2;background:rgba(255,255,255,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#c085a8;font-size:14px;gap:6px}
+  .love-photo span{font-size:30px}
+  .love-two{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:28px}
+  .love-two .love-card{margin:0}
+  .love-form label{display:block;font-size:13px;color:#a06a90;margin:10px 0 6px}
+  .love-form input,.love-form textarea{width:100%;border:1px solid #ebc6dc;border-radius:14px;padding:11px 14px;font-size:15px;font-family:inherit;color:#5b3a55;background:#fff;outline:none}
+  .love-form textarea{min-height:110px;resize:vertical}
+  .love-form input:focus,.love-form textarea:focus{border-color:#d978ad;box-shadow:0 0 0 3px rgba(217,120,173,.18)}
+  .love-btn{margin-top:14px;padding:10px 24px;border-radius:980px;border:0;background:linear-gradient(90deg,#e0659e,#a86fd8);color:#fff;font-size:15px;font-family:inherit;cursor:pointer}
+  .love-msg{margin-top:10px;font-size:13px;color:#b0457f;display:none}
+  .love-msg.show{display:block}
+  .love-board{margin-top:18px;display:flex;flex-direction:column;gap:10px;max-height:260px;overflow:auto}
+  .love-note{padding:12px 14px;border-radius:14px;background:#fff6fa;border:1px solid #f3d6e6;font-size:14px;line-height:1.6}
+  .love-note b{color:#a0477e}
+  .love-note .tm{float:right;font-size:12px;color:#b08aa4}
+  .love-music-panel{display:flex;align-items:center;gap:18px}
+  .love-disc{width:84px;height:84px;border-radius:50%;flex:none;background:radial-gradient(circle,#fff 0 10%,#f2a8c8 11% 16%,#3d2a3a 17% 100%);box-shadow:0 8px 24px rgba(180,100,150,.25)}
+  .love-disc.spin{animation:loveSpin 4s linear infinite}
+  .love-music-panel .mt{font-size:16px;font-weight:600;color:#7a4268}
+  .love-music-panel .ms{font-size:13px;color:#a8809c;margin-top:4px;line-height:1.6}
+  .love-foot{margin-top:40px;text-align:center;font-size:13px;color:#a8809c}
+  .love-sec{margin-top:28px}
+  @media (max-width:1100px){
+    .love-stats,.love-count,.love-album,.love-two{grid-template-columns:1fr 1fr}
   }
 
 </style>
@@ -709,8 +820,22 @@
 <div id="view-sub" class="view subpage"></div>
 
 <footer class="site-foot">
-  <div class="wrap"><span>个人聚合资源云站 · 第三版（个人中心 / 管理后台 / 趣味工具合集 / 123 云盘跳转）</span><span>公益轮播内容每日更新 · 天气由 IP 定位自动获取</span></div>
+  <div class="wrap"><span>个人聚合资源云站 · 第四版（个人中心 / 管理后台 / 趣味工具合集 / 123 云盘跳转 / 隐藏纪念页）</span><span>公益轮播内容每日更新 · 天气由 IP 定位自动获取</span></div>
 </footer>
+
+
+<!-- ================= 提示弹窗（第四版：隐藏页权限提示） ================= -->
+<div class="notice-bg" id="notice-bg" role="alertdialog" aria-live="assertive">
+  <div class="notice">
+    <div class="close" id="notice-close">×</div>
+    <div class="n-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    <div class="notice-text" id="notice-text"></div>
+    <div class="n-actions">
+      <button type="button" class="n-login" id="notice-login" style="display:none">去登录</button>
+      <button type="button" class="n-ok" id="notice-ok">知道了</button>
+    </div>
+  </div>
+</div>
 
 <!-- ================= 登录弹窗 ================= -->
 <div class="modal-bg">
@@ -727,12 +852,12 @@
     <button class="submit" type="button">登录</button>
     <div class="msg"></div>
     <div class="row"><a class="forgot">忘记密码？</a><a class="to-reg">还没有账号？立即注册 ›</a></div>
-    <div class="shared"><b>管理员与用户共用此登录入口</b><br>登录后由后台自动识别身份：普通用户可进入个人中心，管理员还可进入管理后台。</div>
+    <div class="shared"><b>管理员与用户共用此登录入口</b><br>登录后由后台自动识别身份：普通用户可进入个人中心，管理员还可进入管理后台。身份由后台自动识别。</div>
   </div>
 </div>
 
 
-<script>window.__SITE_PAGES__ = {"pages": {"xunren": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 寻人启事<\/div>\n    <h1>让每一份寻找，都有回音。<\/h1>\n    <div class=\"lead\">发布寻人启事、关注失踪信息、提供线索。游客可直接访问，不需要登录。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：公安部网站 · 儿童失踪信息紧急发布平台（「团圆」）<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>寻人启事<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>权威信息发布与线索征集入口（官方）<\/li><li>本站仅做公益聚合展示，具体协查以公安机关发布为准<\/li><li>提交线索、参与活动时可能需要登录本站账号<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入本站每日寻人摘要；官方发布请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">公安部网站 · 儿童失踪信息紧急发布平台（「团圆」）<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "fanzha": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 反诈宣传<\/div>\n    <h1>不轻信，不转账。<\/h1>\n    <div class=\"lead\">反电信网络诈骗宣传与防骗指南。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 「全民反诈在行动」集中宣传月<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>反诈宣传<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>关注「全民反诈在行动」等官方宣传部署<\/li><li>陌生链接不点、验证码不给、转账前先核实<\/li><li>举报诈骗线索可通过官方渠道进行<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入本站反诈科普卡片；权威宣传请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 「全民反诈在行动」集中宣传月<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "kepu": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 公益科普<\/div>\n    <h1>懂一点常识，多一份安心。<\/h1>\n    <div class=\"lead\">健康、安全、环保等公益科普。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 全国科普日活动部署<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>公益科普<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>对接全国科普日等官方科普活动<\/li><li>本站展示科普摘要与入口<\/li><li>投稿科普内容时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可展示每日科普条目；官方活动请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 全国科普日活动部署<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "yingji": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 应急安全<\/div>\n    <h1>关键自救，守护平安。<\/h1>\n    <div class=\"lead\">防灾减灾与应急安全知识。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：应急管理部 · 防灾减灾自救知识手册<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>应急安全<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>自然灾害与事故灾害自救互救<\/li><li>应急避险、家庭应急物资清单<\/li><li>本站不做本地数据存储，内容由服务端发布<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入应急科普卡片；权威手册请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">应急管理部 · 防灾减灾自救知识手册<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "dongwu": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 动物保护<\/div>\n    <h1>守护野生动植物。<\/h1>\n    <div class=\"lead\">野生动植物保护科普与倡议。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：国家林业和草原局 · 野生动植物保护<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>动物保护<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>了解国家野生动植物保护工作<\/li><li>拒绝非法交易与不当饲养<\/li><li>参与志愿活动时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入保护倡议；官方专栏请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">国家林业和草原局 · 野生动植物保护<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "zhuxue": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 助学助老<\/div>\n    <h1>助学暖心，助老护航。<\/h1>\n    <div class=\"lead\">学生资助与养老服务相关公益信息。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202408/content_6970559.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情 · 助学<\/a><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202501/content_6996775.htm\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"background:#1d1d1f\">了解详情 · 助老<\/a><div class=\"src\">来源：中国政府网 · 大学生资助政策解读；中国政府网 · 深化养老服务改革发展意见<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>助学助老<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>助学：了解国家学生资助政策<\/li><li>助老：关注养老服务改革与老年人福祉<\/li><li>本站仅做信息聚合，不替代官方办理渠道<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入助学助老活动摘要。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202408/content_6970559.htm\" target=\"_blank\" rel=\"noopener noreferrer\">官方链接 · 助学 ›<\/a><\/p><p style=\"margin-top:8px\"><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202501/content_6996775.htm\" target=\"_blank\" rel=\"noopener noreferrer\">官方链接 · 助老 ›<\/a><\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "huanbao": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 环保行动<\/div>\n    <h1>美丽中国，我是行动者。<\/h1>\n    <div class=\"lead\">生态文明与环保行动倡议。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202405/content_6955685.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 「美丽中国，我是行动者」<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>环保行动<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>参与「美丽中国，我是行动者」系列活动<\/li><li>践行绿色生活，减少污染<\/li><li>活动报名或投稿时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入环保行动日历；官方方案请点击上方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202405/content_6955685.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 「美丽中国，我是行动者」<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "xianxue": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 无偿献血<\/div>\n    <h1>献出热血，传递生命。<\/h1>\n    <div class=\"lead\">无偿献血科普与法规入口。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：北京市人民政府门户 · 《中华人民共和国献血法》<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>无偿献血<\/h2>\n      <p>公益信息聚合展示，具体内容以官方发布为准。<\/p>\n      <ul><li>了解《中华人民共和国献血法》<\/li><li>在正规血站参加无偿献血<\/li><li>本站不收集献血个人信息<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>后续可接入献血科普问答；法律法规请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">北京市人民政府门户 · 《中华人民共和国献血法》<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>"}, "about": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 关于<\/div>\n    <h1>关于本站。<\/h1>\n    <div class=\"lead\">个人聚合资源云站：公益轮播、资源推荐与云盘入口。<\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"about-card\">\n    <div class=\"panel\">\n      <span class=\"badge\">网站制作者信息<\/span>\n      <h2>制作者<\/h2>\n      <h3>姓名<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>简介<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>角色<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <span class=\"badge\">个人联系方式<\/span>\n      <h2>联系方式<\/h2>\n      <h3>电子邮箱<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>电话<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>其他<\/h3>\n      <div class=\"ph\">社交账号或其他暂未公开<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>"};</script>
+<script>window.__SITE_PAGES__ = {"pages": {"xunren": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 寻人启事<\/div>\n    <h1>让每一份寻找，都有回音。<\/h1>\n    <div class=\"lead\">发布寻人启事、关注失踪信息、提供线索。本页框架游客可直接访问，不需要登录。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：公安部网站 · 儿童失踪信息紧急发布平台（「团圆」）<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>寻人启事 · 专题<\/h2>\n      <p>本页游客可直接访问，权威信息请点击官方入口链接。<\/p>\n      <ul><li>权威信息发布与线索征集入口（官方）<\/li><li>本站仅做公益聚合展示，具体协查以公安机关发布为准<\/li><li>提交线索、参与活动时可能需要登录本站账号<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>本站摘要更新中，权威信息请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://m.mps.gov.cn/n6935718/n6936559/c5700026/content.html\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">公安部网站 · 儿童失踪信息紧急发布平台（「团圆」）<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "fanzha": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 反诈宣传<\/div>\n    <h1>不轻信，不转账。<\/h1>\n    <div class=\"lead\">反电信网络诈骗宣传与防骗指南。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 「全民反诈在行动」集中宣传月<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>反诈宣传 · 专题<\/h2>\n      <p>本页游客可直接访问，权威信息请点击官方入口链接。<\/p>\n      <ul><li>关注「全民反诈在行动」等官方宣传部署<\/li><li>陌生链接不点、验证码不给、转账前先核实<\/li><li>举报诈骗线索可通过官方渠道进行<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>本站摘要更新中，权威信息请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/lianbo/bumen/202506/content_7028170.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 「全民反诈在行动」集中宣传月<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "kepu": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 公益科普<\/div>\n    <h1>懂一点常识，多一份安心。<\/h1>\n    <div class=\"lead\">健康、安全、环保等公益科普。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 全国科普日活动部署<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>公益科普 · 专题<\/h2>\n      <p>本页游客可直接访问，权威信息请点击官方入口链接。<\/p>\n      <ul><li>对接全国科普日等官方科普活动<\/li><li>本站展示科普摘要与入口<\/li><li>投稿科普内容时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>本站摘要更新中，权威信息请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/lianbo/bumen/202408/content_6967040.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 全国科普日活动部署<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "yingji": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 应急安全<\/div>\n    <h1>关键自救，守护平安。<\/h1>\n    <div class=\"lead\">防灾减灾与应急安全知识。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：应急管理部 · 防灾减灾自救知识手册<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>应急安全 · 专题<\/h2>\n      <p>本页游客可直接访问，权威信息请点击官方入口链接。<\/p>\n      <ul><li>自然灾害与事故灾害自救互救<\/li><li>应急避险、家庭应急物资清单<\/li><li>本站不做本地数据存储，内容由服务端发布<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>本站摘要更新中，权威信息请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.mem.gov.cn/kp/zrzh/202210/t20221013_423878.shtml\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">应急管理部 · 防灾减灾自救知识手册<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "dongwu": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 动物保护<\/div>\n    <h1>守护野生动植物。<\/h1>\n    <div class=\"lead\">野生动植物保护科普与倡议。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：国家林业和草原局 · 野生动植物保护<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>动物保护 · 专题<\/h2>\n      <p>本页游客可直接访问，权威信息请点击官方入口链接。<\/p>\n      <ul><li>了解国家野生动植物保护工作<\/li><li>拒绝非法交易与不当饲养<\/li><li>参与志愿活动时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>本站摘要更新中，权威信息请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.forestry.gov.cn/c/www/lczdgz/149949.jhtml\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">国家林业和草原局 · 野生动植物保护<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "zhuxue": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 助学助老<\/div>\n    <h1>助学暖心，助老护航。<\/h1>\n    <div class=\"lead\">学生资助与养老服务相关公益信息。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202408/content_6970559.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情 · 助学<\/a><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202501/content_6996775.htm\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"background:#1d1d1f\">了解详情 · 助老<\/a><div class=\"src\">来源：中国政府网 · 大学生资助政策解读；中国政府网 · 深化养老服务改革发展意见<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>助学助老 · 专题<\/h2>\n      <p>本页游客可直接访问，权威信息请点击官方入口链接。<\/p>\n      <ul><li>助学：了解国家学生资助政策<\/li><li>助老：关注养老服务改革与老年人福祉<\/li><li>本站仅做信息聚合，不替代官方办理渠道<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>本站摘要更新中，权威信息请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202408/content_6970559.htm\" target=\"_blank\" rel=\"noopener noreferrer\">官方链接 · 助学 ›<\/a><\/p><p style=\"margin-top:8px\"><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202501/content_6996775.htm\" target=\"_blank\" rel=\"noopener noreferrer\">官方链接 · 助老 ›<\/a><\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "huanbao": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 环保行动<\/div>\n    <h1>美丽中国，我是行动者。<\/h1>\n    <div class=\"lead\">生态文明与环保行动倡议。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.gov.cn/zhengce/202405/content_6955685.htm\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：中国政府网 · 「美丽中国，我是行动者」<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>环保行动 · 专题<\/h2>\n      <p>本页游客可直接访问，权威信息请点击官方入口链接。<\/p>\n      <ul><li>参与「美丽中国，我是行动者」系列活动<\/li><li>践行绿色生活，减少污染<\/li><li>活动报名或投稿时需要登录<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>本站摘要更新中，权威信息请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.gov.cn/zhengce/202405/content_6955685.htm\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">中国政府网 · 「美丽中国，我是行动者」<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>", "xianxue": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 公益 · 无偿献血<\/div>\n    <h1>献出热血，传递生命。<\/h1>\n    <div class=\"lead\">无偿献血科普与法规入口。游客可直接访问。<\/div>\n    <div class=\"cta\"><a class=\"btn-out ext-link\" href=\"https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html\" target=\"_blank\" rel=\"noopener noreferrer\">了解详情<\/a><div class=\"src\">来源：北京市人民政府门户 · 《中华人民共和国献血法》<\/div><\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"frame-grid\">\n    <div class=\"panel\">\n      <span class=\"badge\">游客可访问 · 无需登录<\/span>\n      <h2>无偿献血 · 专题<\/h2>\n      <p>本页游客可直接访问，权威信息请点击官方入口链接。<\/p>\n      <ul><li>了解《中华人民共和国献血法》<\/li><li>在正规血站参加无偿献血<\/li><li>本站不收集献血个人信息<\/li><\/ul>\n      <div class=\"empty\"><b>内容更新中<\/b><br>本站摘要更新中，权威信息请点击上方官方链接。<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <h2>官方入口<\/h2>\n      <p>以下链接指向中国官方公开信息，新标签页打开。<\/p>\n      <div style=\"margin-top:16px\"><p><a class=\"ext\" href=\"https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201808/t20180830_781233.html\" target=\"_blank\" rel=\"noopener noreferrer\">打开官方页面 ›<\/a><\/p><p style=\"margin-top:10px;font-size:13px;color:var(--muted)\">北京市人民政府门户 · 《中华人民共和国献血法》<\/p><\/div>\n      <div class=\"empty\" style=\"margin-top:22px\"><b>权限说明<\/b><br>公益类页面免登录访问。资源查看/下载、个人云盘与下载记录仍需登录，由后端识别账号身份。<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>"}, "about": "\n<section class=\"page-hero\">\n  <div class=\"wrap\">\n    <div class=\"crumb\"><a data-route=\"/\">首页<\/a> · 关于<\/div>\n    <h1>关于本站。<\/h1>\n    <div class=\"lead\">个人聚合资源云站：公益轮播、资源推荐与云盘入口。<\/div>\n  <\/div>\n<\/section>\n<section class=\"page-body\"><div class=\"wrap\">\n  <div class=\"about-card\">\n    <div class=\"panel\">\n      <span class=\"badge\">网站制作者信息<\/span>\n      <h2>制作者<\/h2>\n      <h3>姓名<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>简介<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>角色<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n    <\/div>\n    <div class=\"panel\">\n      <span class=\"badge\">个人联系方式<\/span>\n      <h2>联系方式<\/h2>\n      <h3>电子邮箱<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>电话<\/h3>\n      <div class=\"ph\">暂未公开<\/div>\n      <h3>其他<\/h3>\n      <div class=\"ph\">社交账号或其他暂未公开<\/div>\n    <\/div>\n  <\/div>\n<\/div><\/section>"};</script>
 <script>
 /* ===== 内嵌二维码生成库（离线可用，无外链依赖） =====
  * QRCode for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT license: http://www.opensource.org/licenses/mit-license.php
@@ -1993,30 +2118,30 @@ return {QRCode: __m['index'], QRErrorCorrectLevel: __m['QRErrorCorrectLevel']};
   var body = document.body;
   var DATA = window.__SITE_PAGES__ || {pages:{}, about:''};
 
-  /* 登录状态：身份只由后端接口返回（/api/login、/api/register、/api/me），
-     前端不自行判定管理员；token 沿用 v2 的 cloudsite_token，老登录态可延续。 */
-  var AUTH = { loggedIn:false, role:'guest', nickname:'', account:'', avatar:null };
-  var pendingRoute = null; /* 游客被拦截时想去的页面，登录成功后跳转 */
-  var authChecked = false; /* /api/me 恢复登录态完成前，受限路由先等待 */
-  function token(){ try { return localStorage.getItem('cloudsite_token') || ''; } catch(e){ return ''; } }
-  function setToken(t){ try { t ? localStorage.setItem('cloudsite_token', t) : localStorage.removeItem('cloudsite_token'); } catch(e){} }
-  function api(path, opts){
-    opts = opts || {};
-    opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
-    if(token()) opts.headers.Authorization = 'Bearer ' + token();
-    return fetch(path, opts).then(function(r){
-      return r.json().catch(function(){ return {}; }).then(function(j){
-        if(!r.ok) throw new Error(j.error || '请求失败，稍后再试');
-        return j;
-      });
-    });
-  }
-  function setAuth(j){
-    AUTH = { loggedIn:true, role:j.role || 'user', nickname:j.name || j.account || '', account:j.account || '', avatar:null };
-    applyAuthUI();
-  }
+   /* 登录状态：身份与隐藏页权限只由后端接口返回（/api/login、/api/register、/api/me），
+前端不自行判定管理员或隐藏页权限；token 沿用 cloudsite_token，老登录态可延续。 */
+var AUTH = { loggedIn:false, role:'guest', nickname:'', avatar:null, account:'', canAccessHiddenPage:false};
+var pendingRoute = null; /* 游客被拦截时想去的页面，登录成功后跳转 */
+var authChecked = false; /* /api/me 恢复登录态完成前，受限路由先等待 */
+function token(){ try { return localStorage.getItem('cloudsite_token') || '';} catch(e){ return '';}}
+function setToken(t){ try { t? localStorage.setItem('cloudsite_token', t): localStorage.removeItem('cloudsite_token');} catch(e){}}
+function api(path, opts){
+opts = opts || {};
+opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+if(token()) opts.headers.Authorization = 'Bearer ' + token();
+return fetch(path, opts).then(function(r){
+return r.json().catch(function(){ return {};}).then(function(j){
+if(!r.ok) throw new Error(j.error || '请求失败，稍后再试');
+return j;
+});
+});
+}
+function setAuth(j){
+AUTH = { loggedIn:true, role:j.role || 'user', nickname:j.name || j.account || '', account:j.account || '', avatar:null, canAccessHiddenPage: j.canAccessHiddenPage === true};
+applyAuthUI();
+}
 
-  function isLogged(){ return AUTH.loggedIn; }
+function isLogged(){ return AUTH.loggedIn; }
   function isAdmin(){ return AUTH.loggedIn && AUTH.role === 'admin'; }
 
   function esc(s){
@@ -2049,18 +2174,18 @@ return {QRCode: __m['index'], QRErrorCorrectLevel: __m['QRErrorCorrectLevel']};
     document.querySelectorAll('.tool-card .lock-t').forEach(function(t){ t.textContent = AUTH.loggedIn ? '可使用' : '登录后使用'; });
   }
 
-  function logout(){
-    api('/api/logout', {method:'POST'}).catch(function(){});
-    setToken('');
-    AUTH = { loggedIn:false, role:'guest', nickname:'', account:'', avatar:null };
-    pendingRoute = null;
-    applyAuthUI();
-    var h = route();
-    if(h === '/profile' || h === '/admin' || h.indexOf('/tools/') === 0) location.hash = '#/';
-    else renderRoute();
-  }
+   function logout(){
+api('/api/logout', {method:'POST'}).catch(function(){});
+setToken('');
+AUTH = { loggedIn:false, role:'guest', nickname:'', avatar:null, account:'', canAccessHiddenPage:false};
+pendingRoute = null;
+applyAuthUI();
+var h = route();
+if(h === '/profile' || h === '/admin' || h === '/hidden' || h.indexOf('/tools/') === 0) location.hash = '#/';
+else renderRoute();
+}
 
-  /* ---------- 公益轮播：每次刷新从 8 个公益主题中随机抽取 3 个 ---------- */
+/* ---------- 公益轮播：每次刷新从 8 个公益主题中随机抽取 3 个 ---------- */
   var THEMES = [
     {key:'xunren',  name:'寻人启事', dot:'寻人'},
     {key:'fanzha',  name:'反诈宣传', dot:'反诈'},
@@ -2167,11 +2292,28 @@ return {QRCode: __m['index'], QRErrorCorrectLevel: __m['QRErrorCorrectLevel']};
   }
 
   function renderRoute(){
-    var h = route();
-    if(!authChecked && token() && (h === '/profile' || h === '/admin' || h.indexOf('/tools/') === 0)) return;
-    closeDD();
+     var h = route();
+ if(!authChecked && token() && (h === '/profile' || h === '/admin' || h === '/hidden' || h.indexOf('/hidden/') === 0 || h.indexOf('/tools/') === 0)) return;
+ closeDD();
     closeLogin(); /* 切换路由时关闭上一次拦截留下的登录弹窗；受限页面会在下方重新打开 */
     if(isHome()){ showHome(); return; }
+    if(h === '/hidden' || h.indexOf('/hidden/') === 0){
+      /* Hash 路由守卫：防止直接在地址栏输入 #/hidden 闯入 */
+      /* 安全备注：前端只是一层 UI 拦截，真正权限校验必须后端同步校验，防止绕过 JS 直接访问页面资源。 */
+      if(!isLogged()){
+        history.replaceState(null, '', '#/'); showHome(); showNotice('请先登录', true); return;
+      }
+      if(AUTH.canAccessHiddenPage !== true){
+        history.replaceState(null, '', '#/'); showHome(); showNotice('你没有访问该专属页面的权限', false); return;
+      }
+      stop();
+      body.classList.add('page'); body.classList.remove('home');
+      viewHome.classList.remove('active'); viewSub.classList.add('active');
+      viewSub.innerHTML = hiddenPage(); /* 独立情侣主题页，不复用首页公益轮播，也不带全站导航 */
+      window.scrollTo(0,0);
+      bindHidden();
+      return;
+    }
     if(h === '/about'){
       showSub('about', aboutShell());
       loadAbout();
@@ -2334,52 +2476,53 @@ return {QRCode: __m['index'], QRErrorCorrectLevel: __m['QRErrorCorrectLevel']};
     pw.type = showPw ? 'text' : 'password';
     toggle.textContent = showPw ? '隐藏' : '显示';
   });
-  function showMsg(t){ msg.textContent = t; msg.classList.add('show'); }
+   function showMsg(t){ msg.textContent = t; msg.classList.add('show');}
 
-  modal.querySelector('.submit').addEventListener('click', function(){
-    var reg = modal.classList.contains('reg');
-    var account = document.getElementById('f-account').value.trim();
-    var pw = document.getElementById('f-pw').value;
-    if(!account){ showMsg('请输入账号'); return; }
-    if(!pw){ showMsg('请输入密码'); return; }
-    var payload = {account: account, pass: pw};
-    if(reg){
-      var pw2 = document.getElementById('f-pw2').value;
-      if(pw.length < 6){ showMsg('密码至少 6 位'); return; }
-      if(pw !== pw2){ showMsg('两次输入的密码不一致'); return; }
-      payload.nick = document.getElementById('f-nick').value.trim();
-      payload.pass2 = pw2;
-    }
-    var btn = modal.querySelector('.submit');
-    btn.disabled = true; btn.textContent = reg ? '注册中…' : '登录中…';
-    api(reg ? '/api/register' : '/api/login', {method:'POST', body: JSON.stringify(payload)})
-      .then(function(j){
-        setToken(j.token);
-        authChecked = true;
-        setAuth(j);
-        closeLogin();
-        ['f-account','f-pw','f-pw2','f-nick'].forEach(function(id){ var el = document.getElementById(id); if(el) el.value = ''; });
-        var go = pendingRoute; pendingRoute = null;
-        if(go === '/admin' && !isAdmin()) go = null;
-        if(go){
-          if(location.hash === '#' + go) renderRoute(); else location.hash = '#' + go;
-        } else if(isAdmin() && isHome()){
-          location.hash = '#/admin';
-        } else {
-          renderRoute();
-        }
-      })
-      .catch(function(e){ showMsg(e.message); })
-      .finally(function(){ btn.disabled = false; btn.textContent = reg ? '注册' : '登录'; });
-  });
-  ['f-account','f-pw','f-pw2','f-nick'].forEach(function(id){
-    var el = document.getElementById(id);
-    if(el) el.addEventListener('keydown', function(e){ if(e.key === 'Enter') modal.querySelector('.submit').click(); });
-  });
-  var forgotEl = modal.querySelector('.forgot');
-  if(forgotEl) forgotEl.addEventListener('click', function(e){ e.preventDefault(); showMsg('忘记密码请联系管理员重置'); });
+modal.querySelector('.submit').addEventListener('click', function(){
+var reg = modal.classList.contains('reg');
+var account = document.getElementById('f-account').value.trim();
+var pw = document.getElementById('f-pw').value;
+if(!account){ showMsg('请输入账号'); return;}
+if(!pw){ showMsg('请输入密码'); return;}
+var payload = {account: account, pass: pw};
+if(reg){
+var pw2 = document.getElementById('f-pw2').value;
+if(pw.length < 6){ showMsg('密码至少 6 位'); return;}
+if(pw!== pw2){ showMsg('两次输入的密码不一致'); return;}
+payload.nick = document.getElementById('f-nick').value.trim();
+payload.pass2 = pw2;
+}
+var btn = modal.querySelector('.submit');
+btn.disabled = true; btn.textContent = reg? '注册中…': '登录中…';
+api(reg? '/api/register': '/api/login', {method:'POST', body: JSON.stringify(payload)})
+.then(function(j){
+setToken(j.token);
+authChecked = true;
+setAuth(j);
+closeLogin();
+['f-account','f-pw','f-pw2','f-nick'].forEach(function(id){ var el = document.getElementById(id); if(el) el.value = '';});
+var go = pendingRoute; pendingRoute = null;
+if(go === '/admin' &&!isAdmin()) go = null;
+if(go === '/hidden' &&!canHidden()){ showNotice('你没有访问该专属页面的权限', false); renderRoute(); return;}
+if(go){
+if(location.hash === '#' + go) renderRoute(); else location.hash = '#' + go;
+} else if(isAdmin() && isHome()){
+location.hash = '#/admin';
+} else {
+renderRoute();
+}
+})
+.catch(function(e){ showMsg(e.message);})
+.finally(function(){ btn.disabled = false; btn.textContent = reg? '注册': '登录';});
+});
+['f-account','f-pw','f-pw2','f-nick'].forEach(function(id){
+var el = document.getElementById(id);
+if(el) el.addEventListener('keydown', function(e){ if(e.key === 'Enter') modal.querySelector('.submit').click();});
+});
+var forgotEl = modal.querySelector('.forgot');
+if(forgotEl) forgotEl.addEventListener('click', function(e){ e.preventDefault(); showMsg('忘记密码请联系管理员重置');});
 
-  function needLoginFor(kind, reason){
+function needLoginFor(kind, reason){
     if(isLogged()) return;
     if(reason){ openLogin(reason); return; }
     openLogin();
@@ -2464,7 +2607,7 @@ return {QRCode: __m['index'], QRErrorCorrectLevel: __m['QRErrorCorrectLevel']};
 
   /* =====================================================================
    * 【1】个人用户中心 #/profile
-   * 前端仅做界面；提交时请求后端接口；不本地存储任何账号数据。
+   * 资料由后端接口保存。
    * ===================================================================== */
   function profilePage(){
     var roleText = isAdmin() ? '管理员' : '普通用户';
@@ -2559,86 +2702,91 @@ return {QRCode: __m['index'], QRErrorCorrectLevel: __m['QRErrorCorrectLevel']};
 
   /* =====================================================================
    * 【2】管理员后台 #/admin（仅管理员可见）
-   * 账号列表接 /api/admin/users，禁用/恢复接 /api/admin/ban，日志接 /api/admin/logs（服务器内存记录）。
+   * 账号列表接 /api/admin/users，禁用/恢复接 /api/admin/ban，隐藏页权限接 /api/admin/hidden-permission，日志接 /api/admin/logs。
    * ===================================================================== */
-  function adminPage(){
-    return '<section class="page-hero"><div class="wrap">'
-      + '<div class="crumb"><a data-route="/">首页</a> · 管理后台</div>'
-      + '<h1>管理后台。</h1>'
-      + '<div class="lead">浏览全部账号列表与登录记录，数据由后端接口实时返回。</div>'
-      + '</div></section>'
-      + '<section class="page-body"><div class="wrap">'
-      + '<div class="stat-row" id="admin-stats"></div>'
-      + '<div class="admin-tabs"><span class="on" data-atab="accounts">账号列表</span><span data-atab="logs">登录记录</span></div>'
-      + '<div class="panel" id="admin-accounts"><h2>全部账号</h2><div class="tbl-wrap"><table class="tbl"><thead><tr>'
-      +   '<th>账号</th><th>昵称</th><th>身份</th><th>状态</th><th>注册时间</th><th>操作</th>'
-      +   '</tr></thead><tbody id="admin-accounts-body"><tr><td colspan="6">加载中…</td></tr></tbody></table></div></div>'
-      + '<div class="panel" id="admin-logs" style="display:none"><h2>登录记录</h2>'
-      +   '<div class="sub-title">记录服务器本次运行期间的注册与登录，重启后清空。</div>'
-      +   '<div class="tbl-wrap"><table class="tbl"><thead><tr>'
-      +   '<th>时间</th><th>账号</th><th>类型</th><th>IP 地址</th><th>浏览器</th><th>操作系统</th><th>设备</th>'
-      +   '</tr></thead><tbody id="admin-logs-body"><tr><td colspan="7">加载中…</td></tr></tbody></table></div>'
-      + '</div>'
-      + '</div></section>';
-  }
-  function bindAdmin(){
-    function fmtTime(t){
-      if(!t) return '—';
-      var d = new Date(t);
-      return isNaN(d) ? esc(t) : d.toLocaleString('zh-CN', {hour12:false});
-    }
-    function loadUsers(){
-      return api('/api/admin/users').then(function(list){
-        var tb = document.getElementById('admin-accounts-body'); if(!tb) return list;
-        tb.innerHTML = list.length ? list.map(function(u){
-          return '<tr><td>' + esc(u.account) + '</td><td>' + esc(u.name) + '</td><td>' + esc(u.role === 'admin' ? '管理员' : '普通用户') + '</td><td>' + (u.banned ? '已禁用' : '正常') + '</td><td>' + fmtTime(u.createdAt) + '</td>'
-            + '<td><button class="btn-s" type="button" data-ban="' + esc(u.account) + '">' + (u.banned ? '恢复' : '禁用') + '</button></td></tr>';
-        }).join('') : '<tr><td colspan="6">还没有注册用户</td></tr>';
-        return list;
-      }).catch(function(e){
-        var tb = document.getElementById('admin-accounts-body');
-        if(tb) tb.innerHTML = '<tr><td colspan="6">' + esc(e.message) + '</td></tr>';
-        return [];
-      });
-    }
-    var usersP = loadUsers();
-    var logsP = api('/api/admin/logs').then(function(list){
-      var tb = document.getElementById('admin-logs-body'); if(!tb) return list;
-      tb.innerHTML = list.length ? list.map(function(l){
-        return '<tr><td>' + fmtTime(l.time) + '</td><td>' + esc(l.account) + '</td><td>' + esc(l.type) + '</td><td>' + esc(l.ip || '—') + '</td><td>' + esc(l.browser) + '</td><td>' + esc(l.os) + '</td><td>' + esc(l.device) + '</td></tr>';
-      }).join('') : '<tr><td colspan="7">暂无记录（服务器重启后记录清空）</td></tr>';
-      return list;
-    }).catch(function(e){
-      var tb = document.getElementById('admin-logs-body');
-      if(tb) tb.innerHTML = '<tr><td colspan="7">' + esc(e.message) + '</td></tr>';
-      return [];
-    });
-    Promise.all([usersP, logsP]).then(function(r){
-      var list = r[0], logs = r[1];
-      var st = document.getElementById('admin-stats');
-      if(st) st.innerHTML = '<div class="stat"><b>' + list.length + '</b><span>注册用户</span></div>'
-        + '<div class="stat"><b>' + list.filter(function(u){return u.banned;}).length + '</b><span>已禁用</span></div>'
-        + '<div class="stat"><b>' + logs.length + '</b><span>本次运行登录记录</span></div>';
-    });
-    var accPanel = document.getElementById('admin-accounts');
-    if(accPanel) accPanel.addEventListener('click', function(e){
-      var btn = e.target.closest('[data-ban]'); if(!btn) return;
-      btn.disabled = true;
-      api('/api/admin/ban', {method:'POST', body: JSON.stringify({account: btn.getAttribute('data-ban')})})
-        .then(function(){ return loadUsers(); })
-        .catch(function(err){ btn.disabled = false; alert(err.message); });
-    });
-    viewSub.querySelectorAll('.admin-tabs span').forEach(function(t){
-      t.addEventListener('click', function(){
-        viewSub.querySelectorAll('.admin-tabs span').forEach(function(x){ x.classList.toggle('on', x === t); });
-        var k = t.getAttribute('data-atab');
-        document.getElementById('admin-accounts').style.display = k === 'accounts' ? '' : 'none';
-        document.getElementById('admin-logs').style.display = k === 'logs' ? '' : 'none';
-      });
-    });
-  }
+   function adminPage(){
+return '<section class="page-hero"><div class="wrap">'
++ '<div class="crumb"><a data-route="/">首页</a> · 管理后台</div>'
++ '<h1>管理后台。</h1>'
++ '<div class="lead">浏览全部账号列表与登录记录，数据由后端接口实时返回；隐藏页权限开关由后端保存并校验。</div>'
++ '</div></section>'
++ '<section class="page-body"><div class="wrap">'
++ '<div class="stat-row" id="admin-stats"></div>'
++ '<div class="admin-tabs"><span class="on" data-atab="accounts">账号列表</span><span data-atab="logs">登录记录</span></div>'
++ '<div class="panel" id="admin-accounts"><h2>全部账号</h2><div class="tbl-wrap"><table class="tbl"><thead><tr>'
++ '<th>账号</th><th>昵称</th><th>身份</th><th>状态</th><th>注册时间</th><th>访问专属隐藏页权限</th><th>操作</th>'
++ '</tr></thead><tbody id="admin-accounts-body"><tr><td colspan="7">加载中…</td></tr></tbody></table></div>'
++ '<div class="hint">开启后，该账号登录即可点击左上角 Logo 进入隐藏纪念页；关闭后后端同步拒绝访问与留言。</div>'
++ '<div class="perm-msg" id="perm-msg"></div></div>'
++ '<div class="panel" id="admin-logs" style="display:none"><h2>登录记录</h2>'
++ '<div class="sub-title">记录服务器本次运行期间的注册与登录，重启后清空。</div>'
++ '<div class="tbl-wrap"><table class="tbl"><thead><tr>'
++ '<th>时间</th><th>账号</th><th>类型</th><th>IP 地址</th><th>浏览器</th><th>操作系统</th><th>设备</th>'
++ '</tr></thead><tbody id="admin-logs-body"><tr><td colspan="7">加载中…</td></tr></tbody></table></div>'
++ '</div>'
++ '</div></section>';
+}
+function bindAdmin(){
+function fmtTime(t){
+if(!t) return '—';
+var d = new Date(t);
+return isNaN(d)? esc(t): d.toLocaleString('zh-CN', {hour12:false});
+}
+function loadUsers(){
+return api('/api/admin/users').then(function(list){
+var tb = document.getElementById('admin-accounts-body'); if(!tb) return list;
+tb.innerHTML = list.length? list.map(function(u){
+return '<tr><td>' + esc(u.account) + '</td><td>' + esc(u.name) + '</td><td>' + esc(u.role === 'admin'? '管理员': '普通用户') + '</td><td>' + (u.banned? '已禁用': '正常') + '</td><td>' + fmtTime(u.createdAt) + '</td>'
++ '<td>' + permSwitchHtml({id: u.account, account: u.account, canAccessHiddenPage: u.canAccessHiddenPage === true}) + '</td>'
++ '<td><button class="btn-s" type="button" data-ban="' + esc(u.account) + '">' + (u.banned? '恢复': '禁用') + '</button></td></tr>';
+}).join(''): '<tr><td colspan="7">还没有注册用户</td></tr>';
+bindPermSwitches(list);
+return list;
+}).catch(function(e){
+var tb = document.getElementById('admin-accounts-body');
+if(tb) tb.innerHTML = '<tr><td colspan="7">' + esc(e.message) + '</td></tr>';
+return [];
+});
+}
+var usersP = loadUsers();
+var logsP = api('/api/admin/logs').then(function(list){
+var tb = document.getElementById('admin-logs-body'); if(!tb) return list;
+tb.innerHTML = list.length? list.map(function(l){
+return '<tr><td>' + fmtTime(l.time) + '</td><td>' + esc(l.account) + '</td><td>' + esc(l.type) + '</td><td>' + esc(l.ip || '—') + '</td><td>' + esc(l.browser) + '</td><td>' + esc(l.os) + '</td><td>' + esc(l.device) + '</td></tr>';
+}).join(''): '<tr><td colspan="7">暂无记录（服务器重启后记录清空）</td></tr>';
+return list;
+}).catch(function(e){
+var tb = document.getElementById('admin-logs-body');
+if(tb) tb.innerHTML = '<tr><td colspan="7">' + esc(e.message) + '</td></tr>';
+return [];
+});
+Promise.all([usersP, logsP]).then(function(r){
+var list = r[0], logs = r[1];
+var st = document.getElementById('admin-stats');
+if(st) st.innerHTML = '<div class="stat"><b>' + list.length + '</b><span>注册用户</span></div>'
++ '<div class="stat"><b>' + list.filter(function(u){return u.banned;}).length + '</b><span>已禁用</span></div>'
++ '<div class="stat"><b>' + list.filter(function(u){return u.canAccessHiddenPage;}).length + '</b><span>已开隐藏页权限</span></div>'
++ '<div class="stat"><b>' + logs.length + '</b><span>本次运行登录记录</span></div>';
+});
+var accPanel = document.getElementById('admin-accounts');
+if(accPanel) accPanel.addEventListener('click', function(e){
+var btn = e.target.closest('[data-ban]'); if(!btn) return;
+btn.disabled = true;
+api('/api/admin/ban', {method:'POST', body: JSON.stringify({account: btn.getAttribute('data-ban')})})
+.then(function(){ return loadUsers();})
+.catch(function(err){ btn.disabled = false; alert(err.message);});
+});
+viewSub.querySelectorAll('.admin-tabs span').forEach(function(t){
+t.addEventListener('click', function(){
+viewSub.querySelectorAll('.admin-tabs span').forEach(function(x){ x.classList.toggle('on', x === t);});
+var k = t.getAttribute('data-atab');
+document.getElementById('admin-accounts').style.display = k === 'accounts'? '': 'none';
+document.getElementById('admin-logs').style.display = k === 'logs'? '': 'none';
+});
+});
+}
 
-  /* =====================================================================
+/* =====================================================================
    * 【5】关于页面 #/about：所有人可查看；仅管理员可编辑；内容由后端接口读写
    * 字段固定：{name, intro, role, email, phone, other}
    * 前端不使用 localStorage 存储关于页内容。
@@ -3041,30 +3189,264 @@ return {QRCode: __m['index'], QRErrorCorrectLevel: __m['QRErrorCorrectLevel']};
   };
   function toolPage(k){ return toolShell(k, TOOLS[k].html()); }
 
-  body.classList.add('home');
-  applyAuthUI();
-  /* 天气：只请求本站接口，服务端按 IP 定位 */
-  fetch('/api/weather').then(function(r){ return r.json(); }).then(function(w){
-    if(!w) return;
-    var t = document.querySelector('.weather .temp');
-    var loc = document.querySelector('.weather .loc');
-    var cond = document.querySelector('.weather .cond');
-    if(t && w.temp !== undefined) t.textContent = w.temp + '°';
-    if(loc && w.city) loc.textContent = w.city;
-    if(cond && w.desc) cond.childNodes[cond.childNodes.length - 1].textContent =
-      ' ' + w.desc + (w.low != null && w.high != null ? ' · ' + w.low + '° / ' + w.high + '°' : '');
-  }).catch(function(){});
-  /* 恢复登录状态：身份以 /api/me 为准 */
-  if(token()){
-    api('/api/me').then(function(j){
-      authChecked = true;
-      if(j && !j.guest) setAuth(j); else setToken('');
-      renderRoute();
-    }).catch(function(){ authChecked = true; renderRoute(); });
-  } else {
-    authChecked = true;
+
+  /* =====================================================================
+   * 【9】左上角「云站」Logo + 权限受控 #/hidden 情侣纪念隐藏页
+   * 安全备注：前端只是一层 UI 拦截，真正权限校验必须后端同步校验，防止绕过 JS 直接访问页面资源。
+   * ===================================================================== */
+  const HIDDEN_EXTERNAL_URL = "";
+  // 填写完整子域名URL就新标签打开外部站点；留空则站内hash跳转 #/hidden 情侣纪念页。
+
+  /* 提示弹窗：文案按需求原文「请先登录」「你没有访问该专属页面的权限」 */
+  var noticeBg = document.getElementById('notice-bg');
+  var noticeLoginBtn = document.getElementById('notice-login');
+  function showNotice(text, offerLogin){
+    closeLogin();
+    document.getElementById('notice-text').textContent = text;
+    noticeLoginBtn.style.display = offerLogin ? '' : 'none';
+    noticeBg.classList.add('show');
   }
-  renderRoute();
+  function closeNotice(){ noticeBg.classList.remove('show'); }
+  document.getElementById('notice-ok').addEventListener('click', closeNotice);
+  document.getElementById('notice-close').addEventListener('click', closeNotice);
+  noticeBg.addEventListener('click', function(e){ if(e.target === noticeBg) closeNotice(); });
+  noticeLoginBtn.addEventListener('click', function(){ closeNotice(); openLogin('请先登录'); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeNotice(); });
+
+  /* 权限字段 canAccessHiddenPage：
+     ⚠️ 前端只做 UI 展示，权限真实值全部由后端接口返回，前端不能篡改权限。
+     安全备注：前端只是一层 UI 拦截，真正权限校验必须后端同步校验，防止绕过 JS 直接访问页面资源。 */
+  function canHidden(){ return AUTH.loggedIn && AUTH.canAccessHiddenPage === true; }
+
+   /* 权限真实值由后端在登录/注册//api/me 时返回 canAccessHiddenPage，前端只做 UI 拦截，后端接口同步校验。 */
+/* 点击 Logo 的完整校验逻辑（首页导航 Logo 与子页面顶部 Logo 一致） */
+  function onBrandLogoClick(){
+    closeDD();
+    if(!isLogged()){ showNotice('请先登录', true); return; }                          /* 情况1：游客 */
+    if(AUTH.canAccessHiddenPage !== true){ showNotice('你没有访问该专属页面的权限', false); return; } /* 情况2：无权限，停留当前页 */
+    if(HIDDEN_EXTERNAL_URL){ window.open(HIDDEN_EXTERNAL_URL, '_blank'); return; }   /* 情况3：外部子域名，新标签打开 */
+    if(route() === '/hidden'){ renderRoute(); } else { location.hash = '#/hidden'; } /* 情况3：站内隐藏页 */
+  }
+  document.addEventListener('click', function(e){
+    var brand = e.target.closest('.nav .brand, .sub-top .brand');
+    if(!brand) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onBrandLogoClick();
+  }, true);
+
+  /* #/hidden 情侣纪念页 */
+   /* 纪念页内容：大王尚未提供纪念日、昵称或照片，以下均为未设置状态，不编造私人内容；
+填入真实 start（YYYY-MM-DD）与昵称后，天数与倒计时自动计算。 */
+var LOVE_INFO = {
+start: '', /* 在一起的日子，未设置 */
+nameA: '暂未公开',
+nameB: '暂未公开'
+};
+function loveDayStart(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function loveDaysBetween(a, b){ return Math.round((loveDayStart(b) - loveDayStart(a)) / 86400000); }
+  function loveNextAnnual(month, day, today){
+    var y = today.getFullYear();
+    var d = new Date(y, month - 1, day);
+    if(loveDaysBetween(today, d) < 0) d = new Date(y + 1, month - 1, day);
+    return d;
+  }
+  function loveNextQixi(today){
+    /* 七夕：农历七月初七（用浏览器内置中文农历历法换算） */
+    try{
+      var fmt = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {month:'long', day:'numeric'});
+      for(var i = 0; i < 400; i++){
+        var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+        var parts = fmt.formatToParts(d);
+        var m = (parts.filter(function(p){ return p.type === 'month'; })[0] || {}).value || '';
+        var dd = (parts.filter(function(p){ return p.type === 'day'; })[0] || {}).value || '';
+        if(m.indexOf('七') === 0 && m.indexOf('闰') !== 0 && (dd === '7' || dd === '初七')) return d;
+      }
+    }catch(e){}
+    return null;
+  }
+  function loveFmt(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+
+  function hiddenPage(){
+    var hearts = '';
+    for(var i = 0; i < 22; i++){
+      var left = Math.round(Math.random() * 100);
+      var size = 12 + Math.round(Math.random() * 18);
+      var dur = 8 + Math.random() * 8;
+      var delay = -Math.random() * 12;
+      hearts += '<i style="left:' + left + '%;font-size:' + size + 'px;animation-duration:' + dur.toFixed(1) + 's;animation-delay:' + delay.toFixed(1) + 's">♥</i>';
+    }
+    var photos = '';
+    for(var p = 1; p <= 6; p++) photos += '<div class="love-photo"><span>🖼</span>照片即将开放</div>';
+    return '<div class="love-page" id="love-page">'
+      + '<div class="love-hearts" aria-hidden="true">' + hearts + '</div>'
+      + '<a class="love-back" href="#/" id="love-back">‹ 返回首页</a>'
+      /* 背景音乐：暂无音频文件，开关为即将开放状态 */
+      + '<button type="button" class="love-music" id="love-music" aria-pressed="false"><span class="m-ico">♪</span><span class="m-txt">背景音乐：关</span></button>'
+      + '<div class="love-wrap">'
+      +   '<div class="love-hero"><div class="kicker">OUR LOVE STORY</div><h1>我们的纪念册</h1>'
+      +     '<p>把每一天，都写成喜欢你的样子。</p></div>'
+      +   '<div class="love-card love-couple" id="love-couple">'
+      +     '<div class="love-person"><div class="love-ava a">☁</div><div class="nm">' + esc(LOVE_INFO.nameA) + '</div><div class="rl">暂未公开</div></div>'
+      +     '<div class="love-heart-mid">♥</div>'
+      +     '<div class="love-person"><div class="love-ava b">♥</div><div class="nm">' + esc(LOVE_INFO.nameB) + '</div><div class="rl">暂未公开</div></div>'
+      +   '</div>'
+      +   '<div class="love-stats" id="love-stats"></div>'
+      +   '<div class="love-card"><h2>重要日子倒计时</h2><div class="love-count" id="love-count"></div></div>'
+      +   '<div class="love-card love-sec"><h2>我们的相册</h2><div class="love-album">' + photos + '</div></div>'
+      +   '<div class="love-two">'
+      +     '<div class="love-card"><h2>悄悄话 · 留言板</h2>'
+      +       '<form class="love-form" id="love-form" autocomplete="off">'
+      +         '<label for="love-from">昵称</label><input type="text" id="love-from" maxlength="20" placeholder="写下你的昵称">'
+      +         '<label for="love-text">悄悄话</label><textarea id="love-text" maxlength="300" placeholder="写一句想对 TA 说的话…"></textarea>'
+      +         '<button type="submit" class="love-btn">提交留言</button><div class="love-msg" id="love-msg"></div>'
+      +       '</form>'
+      +       '<div class="love-board" id="love-board"></div>'
+      +     '</div>'
+      +     '<div class="love-card"><h2>背景音乐</h2><div class="love-music-panel">'
+      +       '<div class="love-disc" id="love-disc"></div>'
+      +       '<div><div class="mt" id="love-music-state">背景音乐：已关闭</div>'
+      +         '<div class="ms">背景音乐即将开放，敬请期待。</div>'
+      +         '<button type="button" class="love-btn" id="love-music-btn">开启背景音乐</button></div>'
+      +     '</div></div>'
+      +   '</div>'
+      +   '<div class="love-foot">情侣纪念隐藏页 · 仅限拥有「访问专属隐藏页权限」的账号访问</div>'
+      + '</div></div>';
+  }
+
+   function bindHidden(){
+var today = new Date();
+var start = LOVE_INFO.start? new Date(LOVE_INFO.start + 'T00:00:00'): null;
+if(start &&!isNaN(start)){
+var days = loveDaysBetween(start, today) + 1; /* 纪念日当天算第 1 天 */
+var years = today.getFullYear() - start.getFullYear();
+var annivThisYear = new Date(today.getFullYear(), start.getMonth(), start.getDate());
+if(loveDaysBetween(today, annivThisYear) > 0) years -= 1;
+document.getElementById('love-stats').innerHTML =
+'<div class="love-card love-stat"><div class="lb">在一起纪念日</div><div class="num" style="font-size:32px">' + loveFmt(start) + '</div><div class="sub">' + WEEK[start.getDay()] + '</div></div>'
++ '<div class="love-card love-stat"><div class="lb">相恋总天数</div><div class="num" id="love-days">' + days + '<small>天</small></div><div class="sub">从纪念日算起（含当天）</div></div>'
++ '<div class="love-card love-stat"><div class="lb">已经一起走过</div><div class="num">' + Math.max(years, 0) + '<small>年</small></div><div class="sub">今天是 ' + loveFmt(today) + '</div></div>';
+} else {
+document.getElementById('love-stats').innerHTML =
+'<div class="love-card love-stat"><div class="lb">在一起纪念日</div><div class="num" style="font-size:32px">暂未设置</div><div class="sub">设置后自动计算</div></div>'
++ '<div class="love-card love-stat"><div class="lb">相恋总天数</div><div class="num">—<small>天</small></div><div class="sub">纪念日设置后显示</div></div>'
++ '<div class="love-card love-stat"><div class="lb">今天</div><div class="num" style="font-size:32px">' + loveFmt(today) + '</div><div class="sub">' + WEEK[today.getDay()] + '</div></div>';
+}
+
+var items = [];
+if(start &&!isNaN(start)){
+items.push({t:'下一个在一起纪念日', d:loveNextAnnual(start.getMonth() + 1, start.getDate(), today)});
+}
+items.push({t:'下一个 520', d:loveNextAnnual(5, 20, today)});
+items.push({t:'下一个情人节（2 月 14 日）', d:loveNextAnnual(2, 14, today)});
+var qx = loveNextQixi(today);
+if(qx) items.push({t:'下一个七夕', d:qx});
+if(start &&!isNaN(start)){
+var days2 = loveDaysBetween(start, today) + 1;
+for(var k = 1; k < 100; k++){
+var target = k * 1000;
+if(target >= days2){ if(items.length < 4) items.push({t:'第 ' + target + ' 天纪念', d:new Date(start.getFullYear(), start.getMonth(), start.getDate() + target - 1)}); break;}
+}
+}
+document.getElementById('love-count').innerHTML = items.slice(0, 4).map(function(it){
+var left = loveDaysBetween(today, it.d);
+return '<div class="love-cd"><div class="t">' + it.t + '</div><div class="n">' + (left === 0? '今天': left + '<small>天</small>') + '</div><div class="d">' + loveFmt(it.d) + '</div></div>';
+}).join('');
+
+ /* 背景音乐：暂无音频文件，点击只提示即将开放，不假装播放 */
+function setMusic(){
+document.getElementById('love-music-state').textContent = '背景音乐即将开放';
+document.getElementById('love-music-btn').textContent = '背景音乐即将开放';
+}
+document.getElementById('love-music').addEventListener('click', setMusic);
+document.getElementById('love-music-btn').addEventListener('click', setMusic);
+
+ /* 留言板：接后端 /api/hidden/messages，服务端校验隐藏页权限后读写 */
+var board = document.getElementById('love-board');
+function fmtMsgTime(t){
+var d = new Date(t);
+return isNaN(d)? esc(t || ''): loveFmt(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function renderBoard(list){
+board.innerHTML = list.length? list.map(function(m){
+return '<div class="love-note"><span class="tm">' + fmtMsgTime(m.time) + '</span><b>' + esc(m.from) + '</b>：' + esc(m.text) + '</div>';
+}).join(''): '<div class="love-note" style="color:#a8809c">还没有留言，写下第一句悄悄话吧。</div>';
+}
+api('/api/hidden/messages').then(renderBoard).catch(function(e){
+board.innerHTML = '<div class="love-note" style="color:#a8809c">' + esc(e.message) + '</div>';
+});
+document.getElementById('love-form').addEventListener('submit', function(e){
+e.preventDefault();
+var from = document.getElementById('love-from').value.trim() || AUTH.nickname || '匿名';
+var text = document.getElementById('love-text').value.trim();
+var m = document.getElementById('love-msg');
+if(!text){ m.textContent = '请先写下悄悄话内容'; m.classList.add('show'); return;}
+api('/api/hidden/messages', {method:'POST', body: JSON.stringify({from: from, text: text})})
+.then(function(j){
+document.getElementById('love-text').value = '';
+m.textContent = '留言已保存'; m.classList.add('show');
+if(j && j.messages) renderBoard(j.messages);
+})
+.catch(function(err){ m.textContent = err.message; m.classList.add('show');});
+});
+}
+
+  /* 管理后台：访问专属隐藏页权限开关（后端保存并校验） */
+  function permSwitchHtml(a){
+    var on = a.canAccessHiddenPage === true;
+    return '<button type="button" class="perm-switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-id="' + esc(a.id) + '" data-account="' + esc(a.account) + '" title="开启 / 关闭该账号访问专属隐藏页的权限"></button>'
+      + '<span class="perm-state">' + (on ? '已开启' : '已关闭') + '</span>';
+  }
+   function bindPermSwitches(list){
+var tb = document.getElementById('admin-accounts-body'); if(!tb) return;
+tb.querySelectorAll('.perm-switch').forEach(function(sw){
+sw.addEventListener('click', function(){
+var account = sw.getAttribute('data-account');
+var next =!sw.classList.contains('on');
+sw.disabled = true;
+api('/api/admin/hidden-permission', {method:'POST', body: JSON.stringify({account: account, canAccessHiddenPage: next})})
+.then(function(res){
+var on = res.canAccessHiddenPage === true;
+sw.classList.toggle('on', on);
+sw.setAttribute('aria-checked', on? 'true': 'false');
+var st = sw.parentNode.querySelector('.perm-state'); if(st) st.textContent = on? '已开启': '已关闭';
+if(AUTH.loggedIn && String(AUTH.account).toLowerCase() === String(account).toLowerCase()) AUTH.canAccessHiddenPage = on;
+var msg = document.getElementById('perm-msg');
+if(msg){ msg.textContent = '已保存：账号 ' + account + ' 的访问专属隐藏页权限 → ' + (on? '开启': '关闭'); msg.classList.add('show');}
+})
+.catch(function(err){
+var msg = document.getElementById('perm-msg');
+if(msg){ msg.textContent = '保存失败：' + err.message; msg.classList.add('show');}
+})
+.finally(function(){ sw.disabled = false;});
+});
+});
+}
+
+ body.classList.add('home');
+applyAuthUI();
+/* 天气：只请求本站接口，服务端按 IP 定位 */
+fetch('/api/weather').then(function(r){ return r.json();}).then(function(w){
+if(!w) return;
+var t = document.querySelector('.weather.temp');
+var loc = document.querySelector('.weather.loc');
+var cond = document.querySelector('.weather.cond');
+if(t && w.temp!== undefined) t.textContent = w.temp + '°';
+if(loc && w.city) loc.textContent = w.city;
+if(cond && w.desc) cond.childNodes[cond.childNodes.length - 1].textContent =
+' ' + w.desc + (w.low!= null && w.high!= null? ' · ' + w.low + '° / ' + w.high + '°': '');
+}).catch(function(){});
+/* 恢复登录状态：身份与隐藏页权限以 /api/me 为准 */
+if(token()){
+api('/api/me').then(function(j){
+authChecked = true;
+if(j &&!j.guest) setAuth(j); else setToken('');
+renderRoute();
+}).catch(function(){ authChecked = true; renderRoute();});
+} else {
+authChecked = true;
+}
+renderRoute();
 })();
 </script>
 
