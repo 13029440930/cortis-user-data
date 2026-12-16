@@ -948,12 +948,17 @@ runOpeningAnimation();
   function parseUA(ua, platform, maxTouchPoints) {
     var info = { device: '未知设备', system: '未知系统', arch: '未知', kernel: '未知', software: '网页版' };
     var m;
-    // 浏览器 / 内核
-    if (/Edg\//.test(ua)) { info.software = 'Edge 网页版'; info.kernel = 'Blink'; }
-    else if (/OPR\/|Opera/.test(ua)) { info.software = 'Opera 网页版'; info.kernel = 'Blink'; }
+    // 浏览器 / 内核（内置浏览器 UA 带 Safari/Chrome 字样，必须先判；iOS 上一律 WebKit）
+    var isIOS = /iPhone|iPad|iPod/.test(ua);
+    if (/MicroMessenger/.test(ua)) { info.software = '微信 网页版'; info.kernel = 'WebKit'; }
+    else if (/MQQBrowser/.test(ua)) { info.software = 'QQ浏览器 网页版'; info.kernel = isIOS ? 'WebKit' : 'Blink'; }
+    else if (/\bQQ\//.test(ua)) { info.software = 'QQ 网页版'; info.kernel = 'WebKit'; }
+    else if (/Quark/.test(ua)) { info.software = '夸克 网页版'; info.kernel = isIOS ? 'WebKit' : 'Blink'; }
+    else if (/UCBrowser|UCWEB/.test(ua)) { info.software = 'UC 网页版'; info.kernel = isIOS ? 'WebKit' : 'Blink'; }
+    else if (/EdgiOS|EdgA|Edg\//.test(ua)) { info.software = 'Edge 网页版'; info.kernel = isIOS ? 'WebKit' : 'Blink'; }
+    else if (/OPR\/|Opera|OPT\//.test(ua)) { info.software = 'Opera 网页版'; info.kernel = isIOS ? 'WebKit' : 'Blink'; }
     else if (/SamsungBrowser/.test(ua)) { info.software = '三星浏览器 网页版'; info.kernel = 'Blink'; }
-    else if (/MicroMessenger/.test(ua)) { info.software = '微信 网页版'; info.kernel = 'WebKit'; }
-    else if (/Firefox\/|FxiOS/.test(ua)) { info.software = 'Firefox 网页版'; info.kernel = 'Gecko'; }
+    else if (/FxiOS|Firefox\//.test(ua)) { info.software = 'Firefox 网页版'; info.kernel = isIOS ? 'WebKit' : 'Gecko'; }
     else if (/CriOS/.test(ua)) { info.software = 'Chrome 网页版'; info.kernel = 'WebKit'; }
     else if (/Chrome\//.test(ua)) { info.software = 'Chrome 网页版'; info.kernel = 'Blink'; }
     else if (/Safari\//.test(ua)) { info.software = 'Safari 网页版'; info.kernel = 'WebKit'; }
@@ -962,12 +967,12 @@ runOpeningAnimation();
     if (/iPhone/.test(ua)) {
       info.device = 'Apple iPhone';
       m = ua.match(/OS (\d+)[_.](\d+)(?:[_.](\d+))?/);
-      info.system = m ? 'iOS ' + m[1] + '.' + m[2] + (m[3] && m[3] !== '0' ? '.' + m[3] : '') : 'iOS';
+      info.system = 'iOS';
       info.arch = 'arm64';
     } else if (/iPad/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1)) {
       info.device = 'Apple iPad';
       m = ua.match(/OS (\d+)[_.](\d+)(?:[_.](\d+))?/);
-      info.system = m ? 'iPadOS ' + m[1] + '.' + m[2] + (m[3] && m[3] !== '0' ? '.' + m[3] : '') : 'iPadOS';
+      info.system = 'iPadOS';
       info.arch = 'arm64';
     } else if (/Android/.test(ua)) {
       m = ua.match(/Android ([\d.]+)/);
