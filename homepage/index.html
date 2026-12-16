@@ -447,6 +447,11 @@
   .perm-msg{margin-top:12px;font-size:13px;color:#1d7a34;display:none}
   .perm-msg.show{display:block}
 
+  /* #/hidden 现展示 fanshui 静态界面（全屏 iframe）；下方 .love- 情侣纪念页样式保留，切回时复用 */
+  .hidden-frame-wrap{position:fixed;inset:0;z-index:60;background:#050508}
+  .hidden-frame{width:100%;height:100%;border:0;display:block;background:#050508}
+  .hidden-back{position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top));z-index:61;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(10,10,16,.55);color:#fff;font-size:14px;cursor:pointer;backdrop-filter:blur(8px)}
+  .hidden-loading{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;color:#c9d2e3;background:#050508;font-size:15px}
   /* ---------- #/hidden 情侣纪念页：独立温柔粉紫主题（样式均以 .love- 前缀限定，不影响其他页面） ---------- */
   .love-page{position:relative;min-height:100vh;overflow:hidden;color:#5b3a55;
       background:linear-gradient(165deg,#fff5f8 0%,#fbe9f3 35%,#f1e6fb 70%,#e9e3fb 100%);
@@ -2656,9 +2661,11 @@ else renderRoute();
       stop();
       body.classList.add('page'); body.classList.remove('home');
       viewHome.classList.remove('active'); viewSub.classList.add('active');
-      viewSub.innerHTML = hiddenPage(); /* 独立情侣主题页，不复用首页公益轮播，也不带全站导航 */
-      window.scrollTo(0,0);
-      bindHidden();
+      if(!document.getElementById('hidden-frame')){ /* 已加载则不重载，避免心跳刷新打断开场动画 */
+        viewSub.innerHTML = hiddenPage();
+        window.scrollTo(0,0);
+        bindHidden();
+      }
       return;
     }
     if(h === '/about'){
@@ -3700,7 +3707,29 @@ function loveDayStart(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDa
   }
   function loveFmt(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 
+  /* 2026-12-17 大王确认：#/hidden 改为全屏展示 fanshui 静态界面模拟（受保护路由 /api/hidden/page，
+     带登录令牌 fetch 后以 blob 载入 iframe，令牌不进 URL）；原情侣纪念页 lovePageUnused/bindLoveUnused
+     与留言接口保留不展示，切回时把下面两个函数换回即可。 */
   function hiddenPage(){
+    return '<div class="hidden-loading" id="hidden-loading">加载中…</div>'
+      + '<button type="button" class="hidden-back" id="hidden-back">‹ 返回首页</button>'
+      + '<div class="hidden-frame-wrap"><iframe class="hidden-frame" id="hidden-frame" title="反水内核"></iframe></div>';
+  }
+  function bindHidden(){
+    document.getElementById('hidden-back').addEventListener('click', function(){ location.hash = '#/'; });
+    fetch('/api/hidden/page', { headers: { Authorization: 'Bearer ' + token() } })
+      .then(function(r){ if(!r.ok) throw new Error('load ' + r.status); return r.text(); })
+      .then(function(html){
+        var frame = document.getElementById('hidden-frame'); if(!frame) return;
+        frame.src = URL.createObjectURL(new Blob([html], { type: 'text/html; charset=utf-8' }));
+        var ld = document.getElementById('hidden-loading'); if(ld) ld.remove();
+      })
+      .catch(function(){
+        var ld = document.getElementById('hidden-loading');
+        if(ld) ld.textContent = '加载失败，请返回首页重试';
+      });
+  }
+  function lovePageUnused(){
     var hearts = '';
     for(var i = 0; i < 22; i++){
       var left = Math.round(Math.random() * 100);
@@ -3747,7 +3776,7 @@ function loveDayStart(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDa
       + '</div></div>';
   }
 
-   function bindHidden(){
+   function bindLoveUnused(){
 var today = new Date();
 var start = LOVE_INFO.start? new Date(LOVE_INFO.start + 'T00:00:00'): null;
 if(start &&!isNaN(start)){
@@ -3858,10 +3887,10 @@ if(msg){ msg.textContent = '保存失败：' + err.message; msg.classList.add('s
 
   /* ---------- 第五版：找回密码 / 强制改密 / 管理员重置与封禁 / 封禁遮罩 / 动态标题 ---------- */
   var DEFAULT_TITLE = '云站';
-  var HIDDEN_TITLE_FALLBACK = '情侣专属网站';
+  var HIDDEN_TITLE_FALLBACK = '反水内核';
   function updateDocTitle(){
     var h = route();
-    var onHidden = (h === '/hidden' || h.indexOf('/hidden/') === 0) && !!document.getElementById('love-page');
+    var onHidden = (h === '/hidden' || h.indexOf('/hidden/') === 0) && !!document.getElementById('hidden-frame');
     if(!onHidden){ document.title = DEFAULT_TITLE; return; }
     var a = String(LOVE_INFO.nameA || '').trim(), b = String(LOVE_INFO.nameB || '').trim();
     document.title = (a && b && a !== '暂未公开' && b !== '暂未公开') ? (a + ' 和 ' + b + ' 的专属网站') : HIDDEN_TITLE_FALLBACK;

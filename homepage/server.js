@@ -163,6 +163,26 @@ async function canAccessHidden(session) {
   return !!(usr && !usr.banned && usr.canAccessHiddenPage === true);
 }
 
+// 隐藏页内容（2026-12-17 大王确认：fanshui 静态界面模拟代替原情侣纪念页展示；
+// 原纪念页代码与 /api/hidden/messages 留言接口保留，切回时改前端渲染即可）。
+// fanshui.html 约 3.3M 不塞进 index.html：存仓库 homepage/fanshui.html，
+// 本路由校验登录+隐藏页权限后经 GitHub API 拉取（避开 raw 缓存延迟）并内存缓存 30 分钟；
+// 本地测试时优先读同目录 fanshui.html。注意仓库为公开仓库，此门控为站内访问控制。
+let fanshuiCache = null; // {at, html}
+async function loadFanshuiPage() {
+  const local = path.join(__dirname, 'fanshui.html');
+  if (fs.existsSync(local)) return fs.readFileSync(local, 'utf8');
+  if (fanshuiCache && Date.now() - fanshuiCache.at < 1800000) return fanshuiCache.html;
+  const r = await fetch(GH + 'fanshui.html', {
+    headers: { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, Accept: 'application/vnd.github.raw+json', 'User-Agent': 'site' },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!r.ok) throw new Error('gh' + r.status);
+  const html = await r.text();
+  fanshuiCache = { at: Date.now(), html };
+  return html;
+}
+
 function hashPass(pass) {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(pass, salt, 64).toString('hex');
@@ -679,6 +699,17 @@ const server = http.createServer(async (req, res) => {
       users[account].canAccessHiddenPage = b.canAccessHiddenPage === true;
       await saveUsers(users, sha);
       return send(res, { ok: true, account, canAccessHiddenPage: users[account].canAccessHiddenPage });
+    }
+
+    if (u.pathname === '/api/hidden/page' && req.method === 'GET') {
+      const s = await getSession(req);
+      if (!s) return send(res, { error: '请先登录' }, 401);
+      if (s.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: s.banReason || '' }, 403);
+      if (await mustChangeGuard(s)) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
+      if (!(await canAccessHidden(s))) return send(res, { error: '你没有访问该专属页面的权限' }, 403);
+      const html = await loadFanshuiPage();
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(html);
     }
 
     if (u.pathname === '/api/hidden/messages' && req.method === 'GET') {
