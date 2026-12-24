@@ -453,7 +453,7 @@ textarea{min-height:82px;resize:vertical}.row{display:grid;grid-template-columns
 <div class="msg" id="lf-msg"></div>
 </form></div></div>
 
-<script>document.getElementById("announcement").textContent="inline-home-ran";</script><script src="/shop.js"></script></body></html>`;
+<script>document.getElementById("announcement").textContent="inline-home-ran";</script><script src="/yunzhan-app.js"></script></body></html>`;
 
 
 const SHOP_JS = `
@@ -885,7 +885,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end('document.getElementById("b").textContent="external-ran";');
     }
-    if (u.pathname === '/shop.js') {
+    if (u.pathname === '/yunzhan-app.js') {
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
       return res.end(SHOP_JS);
     }
