@@ -453,10 +453,11 @@ textarea{min-height:82px;resize:vertical}.row{display:grid;grid-template-columns
 <div class="msg" id="lf-msg"></div>
 </form></div></div>
 
-<script src="/shop.js?v=2"></script></body></html>`;
+<script>document.getElementById("announcement").textContent="inline-home-ran";</script><script src="/shop.js?v=3"></script></body></html>`;
 
 
 const SHOP_JS = `
+document.getElementById('announcement').textContent='shopjs-started';
 window.addEventListener('error',function(e){var a=document.getElementById('announcement');if(a&&a.textContent.indexOf('加载中')===0)a.textContent='页面脚本出错：'+(e.message||'未知错误')+'，请刷新重试。';});
 var state={products:[],settings:null,me:null,category:'全部',orderProduct:null,adminProducts:[],editing:null,categories:[],detailProduct:null};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
