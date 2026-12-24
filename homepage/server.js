@@ -453,148 +453,714 @@ textarea{min-height:82px;resize:vertical}.row{display:grid;grid-template-columns
 <div class="msg" id="lf-msg"></div>
 </form></div></div>
 
-<script>document.getElementById("announcement").textContent="inline-home-ran";</script><script src="/yunzhan-app.js"></script></body></html>`;
+<script src="/yunzhan-app.js"></script></body></html>`;
 
 
 const SHOP_JS = `
-document.getElementById('announcement').textContent='shopjs-started';
-window.addEventListener('error',function(e){var a=document.getElementById('announcement');if(a&&a.textContent.indexOf('加载中')===0)a.textContent='页面脚本出错：'+(e.message||'未知错误')+'，请刷新重试。';});
-var state={products:[],settings:null,me:null,category:'全部',orderProduct:null,adminProducts:[],editing:null,categories:[],detailProduct:null};
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function token(){try{return sessionStorage.getItem('session_token')||localStorage.getItem('remember_token')||localStorage.getItem('cloudsite_token')||'';}catch(e){return '';}}
-function setToken(t,remember){try{localStorage.removeItem('remember_token');localStorage.removeItem('cloudsite_token');sessionStorage.removeItem('session_token');if(t){if(remember===false)sessionStorage.setItem('session_token',t);else localStorage.setItem('remember_token',t);}}catch(e){}}
-function api(path,opts){opts=opts||{};opts.headers=Object.assign({'Content-Type':'application/json'},opts.headers||{});var t=token();if(t)opts.headers.Authorization='Bearer '+t;if(opts.body&&typeof opts.body!=='string')opts.body=JSON.stringify(opts.body);return fetch(path,opts).then(function(r){return r.json().catch(function(){return{};}).then(function(j){if(!r.ok)throw new Error(j.error||'请求失败');return j;});});}
-function money(n){return '¥'+Number(n).toFixed(2).replace(/\.00$/,'');}
-function $(id){return document.getElementById(id);}
-function openModal(id){$(id).classList.add('open');}function closeModal(id){$(id).classList.remove('open');}
-document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){closeModal(b.getAttribute('data-close'));};});
-document.querySelectorAll('.modal').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('open');});});
+(function () {
+  'use strict';
 
-function renderSettings(s){state.settings=s;document.title=s.shopName||'云站商城';$('logo').textContent=s.shopName||'云站商城';
-$('announcement').textContent=s.announcement||'';$('stepPay').textContent=s.paymentNote||'待店主填写';$('stepDelivery').textContent=s.deliveryNote||'待店主填写';
-$('faqPay').textContent=s.paymentNote||'待店主填写';$('faqDelivery').textContent=s.deliveryNote||'待店主填写';$('faqContact').textContent=s.contact||'待店主填写';
-$('sf-shopName').value=s.shopName||'';$('sf-announcement').value=s.announcement||'';$('sf-contact').value=s.contact||'';$('sf-paymentNote').value=s.paymentNote||'';$('sf-deliveryNote').value=s.deliveryNote||'';}
+  var STATUS = {
+    pending_contact: '待联系',
+    pending_payment: '待付款',
+    paid: '已付款',
+    delivered: '已发货',
+    cancelled: '已取消'
+  };
 
-function renderChips(){var cats=['全部'];state.categories.forEach(function(c){if(cats.indexOf(c)<0)cats.push(c);});state.products.forEach(function(p){var c=p.category||'礼品卡';if(cats.indexOf(c)<0)cats.push(c);});$('categoryList').innerHTML=state.categories.map(function(c){return '<option value="'+esc(c)+'">';}).join('');
-$('chips').innerHTML=cats.map(function(c){return '<button class="chip'+(state.category===c?' on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>';}).join('');
-document.querySelectorAll('[data-cat]').forEach(function(b){b.onclick=function(){state.category=b.getAttribute('data-cat');renderChips();renderProducts();};});}
+  var state = {
+    products: [],
+    categories: [],
+    settings: null,
+    me: null,
+    category: '全部',
+    orderProduct: null,
+    detailProduct: null,
+    adminProducts: []
+  };
 
-function renderProducts(){var q=$('search').value.trim().toLowerCase();
-var list=state.products.filter(function(p){if(state.category!=='全部'&&(p.category||'礼品卡')!==state.category)return false;
-return !q||(p.name+' '+p.region+' '+p.denomination+' '+p.category).toLowerCase().indexOf(q)>=0;});
-$('empty').style.display=list.length?'none':'block';
-$('grid').innerHTML=list.map(function(p){
-var art=(p.imageUrl&&/^https:\/\//i.test(p.imageUrl))?'<div class="art" style="padding:0"><img src="'+esc(p.imageUrl)+'" alt=""></div>'
-:'<div class="art"><small>APPLE GIFT CARD</small><b>'+esc(p.region||p.category||'礼品卡')+'</b><small>'+esc(p.denomination||'')+'</small></div>';
-return '<article class="card">'+art
-+'<span class="tag">'+esc(p.category||'礼品卡')+'</span>'+(p.region?'<span class="tag">'+esc(p.region)+'</span>':'')
-+'<h3>'+esc(p.name)+'</h3>'+(p.summary?'<p>'+esc(p.summary)+'</p>':'')
-+(p.description?'<p>'+esc(p.description)+'</p>':'')
-+'<div class="price">'+money(p.price)+(p.originalPrice?'<s>'+money(p.originalPrice)+'</s>':'')+'</div>'
-+'<div class="stock">'+(p.stock>0?'库存 '+p.stock+' 张':'暂时缺货')+'</div>'
-+'<div style="display:flex;gap:8px;margin-top:13px"><button class="btn ghost" style="flex:1" data-detail="'+esc(p.id)+'">详情</button><button class="btn" style="flex:1" data-order="'+esc(p.id)+'" '+(p.stock>0?'':'disabled')+'>'+(p.stock>0?'立即下单':'缺货')+'</button></div></article>';}).join('');
-document.querySelectorAll('[data-order]').forEach(function(b){b.onclick=function(){openOrder(b.getAttribute('data-order'));};});document.querySelectorAll('[data-detail]').forEach(function(b){b.onclick=function(){openDetail(b.getAttribute('data-detail'));};});}
+  function $(id) { return document.getElementById(id); }
 
-function loadShop(){return Promise.all([api('/api/shop/settings'),api('/api/shop/products'),api('/api/shop/categories')]).then(function(r){renderSettings(r[0]);state.products=r[1];state.categories=r[2];renderChips();renderProducts();}).catch(function(e){$('announcement').textContent='加载失败，请刷新重试。';});}
-$('search').addEventListener('input',renderProducts);
+  window.addEventListener('error', function (e) {
+    var a = $('announcement');
+    if (a && a.textContent.indexOf('加载中') === 0) {
+      a.textContent = '页面脚本出错：' + (e.message || '未知错误') + '，请刷新重试。';
+    }
+  });
 
-function openDetail(id){var p=state.products.filter(function(x){return x.id===id;})[0];if(!p)return;state.detailProduct=p;
-$('detailTitle').textContent=p.name;$('detailSub').textContent=(p.category||'')+(p.region?' · '+p.region:'')+(p.denomination?' · '+p.denomination:'');
-$('detailBody').textContent=(p.summary?p.summary+'\n\n':'')+(p.description||'暂无详细说明，下单前可联系客服确认。');
-$('detailPrice').textContent=money(p.price);$('detailStock').textContent=p.stock>0?'库存 '+p.stock+' 张':'暂时缺货';
-$('detailOrder').disabled=p.stock<=0;openModal('detailModal');}
-$('detailOrder').onclick=function(){if(state.detailProduct){closeModal('detailModal');openOrder(state.detailProduct.id);}};
-$('queryLink').onclick=function(e){e.preventDefault();$('qf-msg').textContent='';openModal('queryModal');};
-$('queryForm').addEventListener('submit',function(e){e.preventDefault();
-api('/api/shop/orders/query',{method:'POST',body:{orderNo:$('qf-orderNo').value,contact:$('qf-contact').value}})
-.then(function(o){$('qf-msg').className='msg ok';$('qf-msg').textContent='订单 '+o.orderNo+'：'+o.productName+' × '+o.quantity+'，合计 '+money(o.total)+'，状态：'+(STATUS[o.status]||o.status)+'。';})
-.catch(function(err){$('qf-msg').className='msg err';$('qf-msg').textContent=err.message;});});
-function openOrder(id){var p=state.products.filter(function(x){return x.id===id;})[0];if(!p)return;state.orderProduct=p;
-$('orderTitle').textContent='提交订单';$('orderSub').textContent=p.name+' · '+money(p.price)+' / 张 · 库存 '+p.stock;
-$('of-qty').value=1;$('of-qty').max=p.stock;$('of-msg').textContent='';$('of-msg').className='msg';updateTotal();openModal('orderModal');}
-function updateTotal(){var p=state.orderProduct;if(!p)return;var q=Math.max(1,parseInt($('of-qty').value||'1',10)||1);$('orderTotal').textContent='合计 '+money(p.price*q)+'（提交后店主联系您确认付款）';}
-$('of-qty').addEventListener('input',updateTotal);
-$('orderForm').addEventListener('submit',function(e){e.preventDefault();var p=state.orderProduct;if(!p)return;
-$('orderSubmit').disabled=true;
-api('/api/shop/orders',{method:'POST',body:{productId:p.id,quantity:parseInt($('of-qty').value,10),customerName:$('of-name').value,contact:$('of-contact').value,note:$('of-note').value,requestId:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}})
-.then(function(o){$('of-msg').className='msg ok';$('of-msg').textContent='订单已提交，订单号 '+o.orderNo+'，合计 '+money(o.total)+'。店主会按您留下的联系方式确认付款和发货，请留意消息。';loadShop();})
-.catch(function(err){$('of-msg').className='msg err';$('of-msg').textContent=err.message;})
-.then(function(){$('orderSubmit').disabled=false;});});
+  function trimStr(v) {
+    var t = String(v == null ? '' : v);
+    var a = 0;
+    var b = t.length;
+    while (a < b && t.charCodeAt(a) <= 32) a++;
+    while (b > a && t.charCodeAt(b - 1) <= 32) b--;
+    return t.slice(a, b);
+  }
 
-function renderAuth(){var me=state.me;var logged=me&&!me.guest;
-$('authBtn').textContent=logged?'管理员 · 退出':'管理员登录';
-$('adminBtn').style.display=(logged&&me.role==='admin')?'inline-block':'none';
-if(!(logged&&me.role==='admin'))$('adminPanel').style.display='none';}
-function loadMe(){if(!token()){state.me={guest:true};renderAuth();return Promise.resolve();}
-return api('/api/me?light=1').then(function(me){state.me=me;renderAuth();}).catch(function(){state.me={guest:true};renderAuth();});}
-$('authBtn').onclick=function(){if(state.me&&!state.me.guest){api('/api/logout',{method:'POST',body:{}}).catch(function(){}).then(function(){setToken('');state.me={guest:true};renderAuth();});}else openModal('loginModal');};
-$('loginForm').addEventListener('submit',function(e){e.preventDefault();
-api('/api/login',{method:'POST',body:{account:$('lf-account').value,pass:$('lf-pass').value,remember:$('lf-remember').checked}})
-.then(function(r){setToken(r.token,r.remember);closeModal('loginModal');return loadMe();})
-.then(function(){if(state.me&&state.me.role==='admin')showAdmin();})
-.catch(function(err){$('lf-msg').className='msg err';$('lf-msg').textContent=err.message;});});
-$('adminBtn').onclick=function(){showAdmin();};
-function showAdmin(){$('adminPanel').style.display='block';$('adminPanel').scrollIntoView({behavior:'smooth'});loadAdminProducts();loadAdminOrders();loadAdminCategories();}
-document.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){['products','orders','categories','settings'].forEach(function(t){$('tab-'+t).style.display=t===b.getAttribute('data-tab')?'block':'none';});};});
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .split('&').join('&amp;')
+      .split('<').join('&lt;')
+      .split('>').join('&gt;')
+      .split('"').join('&quot;')
+      .split("'").join('&#39;');
+  }
 
-function loadAdminProducts(){return api('/api/admin/shop/products').then(function(list){state.adminProducts=list;
-$('adminProducts').innerHTML=list.length?list.map(function(p){return '<div class="adminItem"><b>'+esc(p.name)+'</b> '
-+'<span class="tag'+(p.active?'':' off')+'">'+(p.active?'已上架':'未上架')+'</span>'
-+'<div class="stock">'+esc(p.category||'')+' · '+esc(p.region||'')+' · '+esc(p.denomination||'')+' · '+money(p.price)+' · 库存 '+p.stock+' · 排序 '+(p.sortOrder||0)+'</div>'
-+'<div class="acts"><button class="btn ghost small" data-edit="'+esc(p.id)+'">编辑</button>'
-+'<button class="btn ghost small" data-toggle="'+esc(p.id)+'">'+(p.active?'下架':'上架')+'</button>'
-+'<button class="btn danger small" data-del="'+esc(p.id)+'">删除</button></div></div>';}).join('')
-:'<div class="empty">还没有商品，用上面的表单添加第一个。</div>';
-document.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){editProduct(b.getAttribute('data-edit'));};});
-document.querySelectorAll('[data-toggle]').forEach(function(b){b.onclick=function(){var p=state.adminProducts.filter(function(x){return x.id===b.getAttribute('data-toggle');})[0];if(p)saveProduct(Object.assign({},p,{active:!p.active}));};});
-document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(!confirm('确定删除这个商品？'))return;api('/api/admin/shop/products/'+encodeURIComponent(b.getAttribute('data-del')),{method:'DELETE'}).then(function(){loadAdminProducts();loadShop();}).catch(function(e){alert(e.message);});};});
-}).catch(function(e){$('adminProducts').innerHTML='<div class="empty">'+esc(e.message)+'</div>';});}
+  function money(n) {
+    var v = Number(n);
+    if (!isFinite(v)) v = 0;
+    var t = v.toFixed(2);
+    if (t.slice(-3) === '.00') t = t.slice(0, -3);
+    return '¥' + t;
+  }
 
-function editProduct(id){var p=state.adminProducts.filter(function(x){return x.id===id;})[0];if(!p)return;state.editing=p;
-$('productFormTitle').textContent='编辑商品';$('pf-cancel').style.display='inline-block';
-['id','name','category','region','denomination','stock','price','originalPrice','sortOrder','imageUrl','summary','description'].forEach(function(k){$('pf-'+k).value=p[k]==null?'':p[k];});
-$('pf-active').checked=!!p.active;$('productForm').scrollIntoView({behavior:'smooth'});}
-$('pf-cancel').onclick=function(){resetProductForm();};
-function resetProductForm(){state.editing=null;$('productForm').reset();$('pf-id').value='';$('pf-stock').value=0;$('pf-sortOrder').value=0;$('pf-active').checked=true;$('productFormTitle').textContent='添加商品';$('pf-cancel').style.display='none';}
-function saveProduct(p){var isEdit=!!p.id;
-return api(isEdit?'/api/admin/shop/products/'+encodeURIComponent(p.id):'/api/admin/shop/products',{method:isEdit?'PUT':'POST',body:p})
-.then(function(){resetProductForm();$('pf-msg').className='msg ok';$('pf-msg').textContent='已保存，客户端已更新。';loadAdminProducts();loadShop();})
-.catch(function(e){$('pf-msg').className='msg err';$('pf-msg').textContent=e.message;});}
-$('productForm').addEventListener('submit',function(e){e.preventDefault();
-saveProduct({id:$('pf-id').value||undefined,name:$('pf-name').value,category:$('pf-category').value,region:$('pf-region').value,denomination:$('pf-denomination').value,stock:parseInt($('pf-stock').value,10),price:parseFloat($('pf-price').value),originalPrice:$('pf-originalPrice').value===''?null:parseFloat($('pf-originalPrice').value),sortOrder:parseInt($('pf-sortOrder').value||'0',10),imageUrl:$('pf-imageUrl').value,summary:$('pf-summary').value,description:$('pf-description').value,active:$('pf-active').checked});});
+  function getToken() {
+    try {
+      return sessionStorage.getItem('session_token') ||
+        localStorage.getItem('remember_token') ||
+        localStorage.getItem('cloudsite_token') || '';
+    } catch (e) { return ''; }
+  }
 
-var STATUS={pending_contact:'待联系',pending_payment:'待付款',paid:'已付款',delivered:'已发货',cancelled:'已取消'};
-function loadAdminOrders(){return api('/api/admin/shop/orders').then(function(list){
-$('adminOrders').innerHTML=list.length?list.map(function(o){var opts=Object.keys(STATUS).map(function(k){return '<option value="'+k+'"'+(o.status===k?' selected':'')+'>'+STATUS[k]+'</option>';}).join('');
-return '<div class="adminItem"><b>'+esc(o.orderNo)+'</b> <span class="tag">'+esc(STATUS[o.status]||o.status)+'</span>'
-+'<div class="stock">'+esc(o.productName)+' × '+o.quantity+' · 合计 '+money(o.total)+'<br>联系人 '+esc(o.customerName)+' · '+esc(o.contact)+(o.note?'<br>备注 '+esc(o.note):'')+'<br>'+esc(String(o.createdAt||'').replace('T',' ').slice(0,19))+'</div>'
-+'<div class="acts"><select id="os-'+esc(o.id)+'" style="width:auto">'+opts+'</select>'
-+'<button class="btn small" data-order-save="'+esc(o.id)+'">保存状态</button></div></div>';}).join('')
-:'<div class="empty">还没有订单。</div>';
-document.querySelectorAll('[data-order-save]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-order-save');
-api('/api/admin/shop/orders/'+encodeURIComponent(id),{method:'PUT',body:{status:$('os-'+id).value}}).then(function(){loadAdminOrders();loadShop();loadAdminProducts();}).catch(function(e){alert(e.message);});};});
-}).catch(function(e){$('adminOrders').innerHTML='<div class="empty">'+esc(e.message)+'</div>';});}
+  function setToken(t, remember) {
+    try {
+      localStorage.removeItem('remember_token');
+      localStorage.removeItem('cloudsite_token');
+      sessionStorage.removeItem('session_token');
+      if (t) {
+        if (remember === false) sessionStorage.setItem('session_token', t);
+        else localStorage.setItem('remember_token', t);
+      }
+    } catch (e) {}
+  }
 
-function loadAdminCategories(){return api('/api/admin/shop/categories').then(function(list){state.categories=list;renderChips();
-$('adminCategories').innerHTML=list.length?list.map(function(c){return '<div class="adminItem"><b>'+esc(c)+'</b><div class="acts">'
-+'<button class="btn ghost small" data-cat-rename="'+esc(c)+'">改名</button>'
-+'<button class="btn danger small" data-cat-del="'+esc(c)+'">删除</button></div></div>';}).join('')
-:'<div class="empty">还没有分类。</div>';
-document.querySelectorAll('[data-cat-rename]').forEach(function(b){b.onclick=function(){var old=b.getAttribute('data-cat-rename');var name=prompt('分类改名为',old);if(!name||name.trim()===old)return;
-api('/api/admin/shop/categories/'+encodeURIComponent(old),{method:'PUT',body:{name:name}}).then(function(){loadAdminCategories();loadAdminProducts();loadShop();}).catch(function(e){alert(e.message);});};});
-document.querySelectorAll('[data-cat-del]').forEach(function(b){b.onclick=function(){if(!confirm('确定删除这个分类？'))return;
-api('/api/admin/shop/categories/'+encodeURIComponent(b.getAttribute('data-cat-del')),{method:'DELETE'}).then(function(){loadAdminCategories();loadShop();}).catch(function(e){alert(e.message);});};});
-}).catch(function(e){$('adminCategories').innerHTML='<div class="empty">'+esc(e.message)+'</div>';});}
-$('categoryForm').addEventListener('submit',function(e){e.preventDefault();
-api('/api/admin/shop/categories',{method:'POST',body:{name:$('cf-name').value}})
-.then(function(){$('cf-name').value='';$('cf-msg').className='msg ok';$('cf-msg').textContent='分类已添加。';loadAdminCategories();loadShop();})
-.catch(function(err){$('cf-msg').className='msg err';$('cf-msg').textContent=err.message;});});
-$('settingsForm').addEventListener('submit',function(e){e.preventDefault();
-api('/api/admin/shop/settings',{method:'PUT',body:{shopName:$('sf-shopName').value,announcement:$('sf-announcement').value,contact:$('sf-contact').value,paymentNote:$('sf-paymentNote').value,deliveryNote:$('sf-deliveryNote').value}})
-.then(function(s){renderSettings(s);$('sf-msg').className='msg ok';$('sf-msg').textContent='设置已保存。';})
-.catch(function(err){$('sf-msg').className='msg err';$('sf-msg').textContent=err.message;});});
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { 'Content-Type': 'application/json' };
+    var t = getToken();
+    if (t) headers.Authorization = 'Bearer ' + t;
+    var init = { method: opts.method || 'GET', headers: headers };
+    if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+    return fetch(path, init).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, j: j }; },
+        function () { return { ok: r.ok, j: {} }; });
+    }).then(function (x) {
+      if (!x.ok) throw new Error((x.j && x.j.error) || '请求失败');
+      return x.j;
+    });
+  }
 
-loadShop();loadMe().then(function(){if(location.pathname.indexOf('/admin')===0&&state.me&&state.me.role==='admin')showAdmin();});
+  function openModal(id) { $(id).classList.add('open'); }
+  function closeModal(id) { $(id).classList.remove('open'); }
+
+  function bindModals() {
+    var closers = document.querySelectorAll('[data-close]');
+    for (var i = 0; i < closers.length; i++) {
+      closers[i].onclick = function () {
+        closeModal(this.getAttribute('data-close'));
+      };
+    }
+    var modals = document.querySelectorAll('.modal');
+    for (var k = 0; k < modals.length; k++) {
+      modals[k].addEventListener('click', function (e) {
+        if (e.target === this) this.classList.remove('open');
+      });
+    }
+  }
+
+  function setText(id, text) { var el = $(id); if (el) el.textContent = text; }
+  function setValue(id, value) { var el = $(id); if (el) el.value = value; }
+
+  function renderSettings(s) {
+    state.settings = s || {};
+    var name = state.settings.shopName || '云站商城';
+    document.title = name;
+    setText('logo', name);
+    setText('announcement', state.settings.announcement || '');
+    setText('stepPay', state.settings.paymentNote || '待店主填写');
+    setText('stepDelivery', state.settings.deliveryNote || '待店主填写');
+    setText('faqPay', state.settings.paymentNote || '待店主填写');
+    setText('faqDelivery', state.settings.deliveryNote || '待店主填写');
+    setText('faqContact', state.settings.contact || '待店主填写');
+    setValue('sf-shopName', state.settings.shopName || '');
+    setValue('sf-announcement', state.settings.announcement || '');
+    setValue('sf-contact', state.settings.contact || '');
+    setValue('sf-paymentNote', state.settings.paymentNote || '');
+    setValue('sf-deliveryNote', state.settings.deliveryNote || '');
+  }
+
+  function renderChips() {
+    var cats = ['全部'];
+    var i, c;
+    for (i = 0; i < state.categories.length; i++) {
+      c = state.categories[i];
+      if (cats.indexOf(c) < 0) cats.push(c);
+    }
+    for (i = 0; i < state.products.length; i++) {
+      c = state.products[i].category || '礼品卡';
+      if (cats.indexOf(c) < 0) cats.push(c);
+    }
+    var opts = '';
+    for (i = 0; i < state.categories.length; i++) {
+      opts += '<option value="' + esc(state.categories[i]) + '">';
+    }
+    $('categoryList').innerHTML = opts;
+    var html = '';
+    for (i = 0; i < cats.length; i++) {
+      html += '<button class="chip' + (state.category === cats[i] ? ' on' : '') +
+        '" data-cat="' + esc(cats[i]) + '">' + esc(cats[i]) + '</button>';
+    }
+    $('chips').innerHTML = html;
+    var btns = document.querySelectorAll('[data-cat]');
+    for (i = 0; i < btns.length; i++) {
+      btns[i].onclick = function () {
+        state.category = this.getAttribute('data-cat');
+        renderChips();
+        renderProducts();
+      };
+    }
+  }
+
+  function findProduct(id) {
+    for (var i = 0; i < state.products.length; i++) {
+      if (state.products[i].id === id) return state.products[i];
+    }
+    return null;
+  }
+
+  function renderProducts() {
+    var q = trimStr($('search').value).toLowerCase();
+    var list = [];
+    var i, p;
+    for (i = 0; i < state.products.length; i++) {
+      p = state.products[i];
+      if (state.category !== '全部' && (p.category || '礼品卡') !== state.category) continue;
+      var hay = (p.name + ' ' + (p.region || '') + ' ' + (p.denomination || '') +
+        ' ' + (p.category || '')).toLowerCase();
+      if (q && hay.indexOf(q) < 0) continue;
+      list.push(p);
+    }
+    $('empty').style.display = list.length ? 'none' : 'block';
+    var html = '';
+    for (i = 0; i < list.length; i++) {
+      p = list[i];
+      var art;
+      if (p.imageUrl && p.imageUrl.indexOf('https://') === 0) {
+        art = '<div class="art" style="padding:0"><img src="' + esc(p.imageUrl) + '" alt=""></div>';
+      } else {
+        art = '<div class="art"><small>APPLE GIFT CARD</small><b>' +
+          esc(p.region || p.category || '礼品卡') + '</b><small>' +
+          esc(p.denomination || '') + '</small></div>';
+      }
+      html += '<article class="card">' + art;
+      html += '<span class="tag">' + esc(p.category || '礼品卡') + '</span>';
+      if (p.region) html += '<span class="tag">' + esc(p.region) + '</span>';
+      html += '<h3>' + esc(p.name) + '</h3>';
+      if (p.summary) html += '<p>' + esc(p.summary) + '</p>';
+      if (p.description) html += '<p>' + esc(p.description) + '</p>';
+      html += '<div class="price">' + money(p.price);
+      if (p.originalPrice) html += '<s>' + money(p.originalPrice) + '</s>';
+      html += '</div>';
+      html += '<div class="stock">' + (p.stock > 0 ? '库存 ' + p.stock + ' 张' : '暂时缺货') + '</div>';
+      html += '<div style="display:flex;gap:8px;margin-top:13px">';
+      html += '<button class="btn ghost" style="flex:1" data-detail="' + esc(p.id) + '">详情</button>';
+      html += '<button class="btn" style="flex:1" data-order="' + esc(p.id) + '"' +
+        (p.stock > 0 ? '' : ' disabled') + '>' + (p.stock > 0 ? '立即下单' : '缺货') + '</button>';
+      html += '</div></article>';
+    }
+    $('grid').innerHTML = html;
+    var orderBtns = document.querySelectorAll('[data-order]');
+    for (i = 0; i < orderBtns.length; i++) {
+      orderBtns[i].onclick = function () { openOrder(this.getAttribute('data-order')); };
+    }
+    var detailBtns = document.querySelectorAll('[data-detail]');
+    for (i = 0; i < detailBtns.length; i++) {
+      detailBtns[i].onclick = function () { openDetail(this.getAttribute('data-detail')); };
+    }
+  }
+
+  function loadShop() {
+    return Promise.all([
+      api('/api/shop/settings'),
+      api('/api/shop/products'),
+      api('/api/shop/categories')
+    ]).then(function (r) {
+      renderSettings(r[0]);
+      state.products = r[1] || [];
+      state.categories = r[2] || [];
+      renderChips();
+      renderProducts();
+    }).catch(function () {
+      setText('announcement', '加载失败，请刷新重试。');
+    });
+  }
+
+  function openDetail(id) {
+    var p = findProduct(id);
+    if (!p) return;
+    state.detailProduct = p;
+    setText('detailTitle', p.name);
+    var sub = p.category || '';
+    if (p.region) sub += ' · ' + p.region;
+    if (p.denomination) sub += ' · ' + p.denomination;
+    setText('detailSub', sub);
+    var nl = String.fromCharCode(10);
+    var body = '';
+    if (p.summary) body += p.summary + nl + nl;
+    body += p.description || '暂无详细说明，下单前可联系客服确认。';
+    setText('detailBody', body);
+    setText('detailPrice', money(p.price));
+    setText('detailStock', p.stock > 0 ? '库存 ' + p.stock + ' 张' : '暂时缺货');
+    $('detailOrder').disabled = p.stock <= 0;
+    openModal('detailModal');
+  }
+
+  function openOrder(id) {
+    var p = findProduct(id);
+    if (!p) return;
+    state.orderProduct = p;
+    setText('orderTitle', '提交订单');
+    setText('orderSub', p.name + ' · ' + money(p.price) + ' / 张 · 库存 ' + p.stock);
+    $('of-qty').value = 1;
+    $('of-qty').max = p.stock;
+    $('of-msg').textContent = '';
+    $('of-msg').className = 'msg';
+    updateTotal();
+    openModal('orderModal');
+  }
+
+  function updateTotal() {
+    var p = state.orderProduct;
+    if (!p) return;
+    var q = parseInt($('of-qty').value, 10);
+    if (!q || q < 1) q = 1;
+    setText('orderTotal', '合计 ' + money(p.price * q) + '（提交后店主联系您确认付款）');
+  }
+
+  function renderAuth() {
+    var me = state.me;
+    var logged = !!(me && !me.guest);
+    var isAdmin = logged && me.role === 'admin';
+    setText('authBtn', logged ? '管理员 · 退出' : '管理员登录');
+    $('adminBtn').style.display = isAdmin ? 'inline-block' : 'none';
+    if (!isAdmin) $('adminPanel').style.display = 'none';
+  }
+
+  function loadMe() {
+    if (!getToken()) {
+      state.me = { guest: true };
+      renderAuth();
+      return Promise.resolve();
+    }
+    return api('/api/me?light=1').then(function (me) {
+      state.me = me;
+      renderAuth();
+    }).catch(function () {
+      state.me = { guest: true };
+      renderAuth();
+    });
+  }
+
+  function showAdmin() {
+    $('adminPanel').style.display = 'block';
+    if ($('adminPanel').scrollIntoView) {
+      $('adminPanel').scrollIntoView({ behavior: 'smooth' });
+    }
+    loadAdminProducts();
+    loadAdminOrders();
+    loadAdminCategories();
+  }
+
+  function loadAdminProducts() {
+    return api('/api/admin/shop/products').then(function (list) {
+      state.adminProducts = list || [];
+      if (!state.adminProducts.length) {
+        $('adminProducts').innerHTML = '<div class="empty">还没有商品，用上面的表单添加第一个。</div>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < state.adminProducts.length; i++) {
+        var p = state.adminProducts[i];
+        html += '<div class="adminItem"><b>' + esc(p.name) + '</b> ';
+        html += '<span class="tag' + (p.active ? '' : ' off') + '">' +
+          (p.active ? '已上架' : '未上架') + '</span>';
+        html += '<div class="stock">' + esc(p.category || '') + ' · ' + esc(p.region || '') +
+          ' · ' + esc(p.denomination || '') + ' · ' + money(p.price) +
+          ' · 库存 ' + p.stock + ' · 排序 ' + (p.sortOrder || 0) + '</div>';
+        html += '<div class="acts">';
+        html += '<button class="btn ghost small" data-edit="' + esc(p.id) + '">编辑</button>';
+        html += '<button class="btn ghost small" data-toggle="' + esc(p.id) + '">' +
+          (p.active ? '下架' : '上架') + '</button>';
+        html += '<button class="btn danger small" data-del="' + esc(p.id) + '">删除</button>';
+        html += '</div></div>';
+      }
+      $('adminProducts').innerHTML = html;
+      bindAdminProductButtons();
+    }).catch(function (e) {
+      $('adminProducts').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+    });
+  }
+
+  function bindAdminProductButtons() {
+    var i, btns;
+    btns = document.querySelectorAll('[data-edit]');
+    for (i = 0; i < btns.length; i++) {
+      btns[i].onclick = function () { editProduct(this.getAttribute('data-edit')); };
+    }
+    btns = document.querySelectorAll('[data-toggle]');
+    for (i = 0; i < btns.length; i++) {
+      btns[i].onclick = function () {
+        var id = this.getAttribute('data-toggle');
+        for (var k = 0; k < state.adminProducts.length; k++) {
+          if (state.adminProducts[k].id === id) {
+            var copy = {};
+            for (var key in state.adminProducts[k]) copy[key] = state.adminProducts[k][key];
+            copy.active = !copy.active;
+            saveProduct(copy);
+            break;
+          }
+        }
+      };
+    }
+    btns = document.querySelectorAll('[data-del]');
+    for (i = 0; i < btns.length; i++) {
+      btns[i].onclick = function () {
+        if (!confirm('确定删除这个商品？')) return;
+        var id = this.getAttribute('data-del');
+        api('/api/admin/shop/products/' + encodeURIComponent(id), { method: 'DELETE' })
+          .then(function () { loadAdminProducts(); loadShop(); })
+          .catch(function (e) { alert(e.message); });
+      };
+    }
+  }
+
+  function editProduct(id) {
+    var p = null;
+    for (var i = 0; i < state.adminProducts.length; i++) {
+      if (state.adminProducts[i].id === id) p = state.adminProducts[i];
+    }
+    if (!p) return;
+    setText('productFormTitle', '编辑商品');
+    $('pf-cancel').style.display = 'inline-block';
+    var fields = ['id', 'name', 'category', 'region', 'denomination', 'stock',
+      'price', 'originalPrice', 'sortOrder', 'imageUrl', 'summary', 'description'];
+    for (var k = 0; k < fields.length; k++) {
+      setValue('pf-' + fields[k], p[fields[k]] == null ? '' : p[fields[k]]);
+    }
+    $('pf-active').checked = !!p.active;
+    if ($('productForm').scrollIntoView) {
+      $('productForm').scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  function resetProductForm() {
+    if ($('productForm').reset) $('productForm').reset();
+    setValue('pf-id', '');
+    setValue('pf-stock', 0);
+    setValue('pf-sortOrder', 0);
+    $('pf-active').checked = true;
+    setText('productFormTitle', '添加商品');
+    $('pf-cancel').style.display = 'none';
+  }
+
+  function saveProduct(p) {
+    var isEdit = !!p.id;
+    var path = isEdit
+      ? '/api/admin/shop/products/' + encodeURIComponent(p.id)
+      : '/api/admin/shop/products';
+    return api(path, { method: isEdit ? 'PUT' : 'POST', body: p }).then(function () {
+      resetProductForm();
+      $('pf-msg').className = 'msg ok';
+      $('pf-msg').textContent = '已保存，客户端已更新。';
+      loadAdminProducts();
+      loadShop();
+    }).catch(function (e) {
+      $('pf-msg').className = 'msg err';
+      $('pf-msg').textContent = e.message;
+    });
+  }
+
+  function loadAdminOrders() {
+    return api('/api/admin/shop/orders').then(function (list) {
+      list = list || [];
+      if (!list.length) {
+        $('adminOrders').innerHTML = '<div class="empty">还没有订单。</div>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < list.length; i++) {
+        var o = list[i];
+        var opts = '';
+        for (var key in STATUS) {
+          opts += '<option value="' + key + '"' +
+            (o.status === key ? ' selected' : '') + '>' + STATUS[key] + '</option>';
+        }
+        html += '<div class="adminItem"><b>' + esc(o.orderNo) + '</b> ';
+        html += '<span class="tag">' + esc(STATUS[o.status] || o.status) + '</span>';
+        html += '<div class="stock">' + esc(o.productName) + ' × ' + o.quantity +
+          ' · 合计 ' + money(o.total) + '<br>联系人 ' + esc(o.customerName) +
+          ' · ' + esc(o.contact);
+        if (o.note) html += '<br>备注 ' + esc(o.note);
+        html += '<br>' + esc(String(o.createdAt || '').split('T').join(' ').slice(0, 19)) + '</div>';
+        html += '<div class="acts"><select id="os-' + esc(o.id) + '" style="width:auto">' +
+          opts + '</select>';
+        html += '<button class="btn small" data-order-save="' + esc(o.id) + '">保存状态</button>';
+        html += '</div></div>';
+      }
+      $('adminOrders').innerHTML = html;
+      var btns = document.querySelectorAll('[data-order-save]');
+      for (var k = 0; k < btns.length; k++) {
+        btns[k].onclick = function () {
+          var id = this.getAttribute('data-order-save');
+          api('/api/admin/shop/orders/' + encodeURIComponent(id), {
+            method: 'PUT',
+            body: { status: $('os-' + id).value }
+          }).then(function () {
+            loadAdminOrders();
+            loadShop();
+            loadAdminProducts();
+          }).catch(function (e) { alert(e.message); });
+        };
+      }
+    }).catch(function (e) {
+      $('adminOrders').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+    });
+  }
+
+  function loadAdminCategories() {
+    return api('/api/admin/shop/categories').then(function (list) {
+      state.categories = list || [];
+      renderChips();
+      if (!state.categories.length) {
+        $('adminCategories').innerHTML = '<div class="empty">还没有分类。</div>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < state.categories.length; i++) {
+        var c = state.categories[i];
+        html += '<div class="adminItem"><b>' + esc(c) + '</b><div class="acts">';
+        html += '<button class="btn ghost small" data-cat-rename="' + esc(c) + '">改名</button>';
+        html += '<button class="btn danger small" data-cat-del="' + esc(c) + '">删除</button>';
+        html += '</div></div>';
+      }
+      $('adminCategories').innerHTML = html;
+      var i2, btns;
+      btns = document.querySelectorAll('[data-cat-rename]');
+      for (i2 = 0; i2 < btns.length; i2++) {
+        btns[i2].onclick = function () {
+          var old = this.getAttribute('data-cat-rename');
+          var name = prompt('分类改名为', old);
+          if (!name || trimStr(name) === old) return;
+          api('/api/admin/shop/categories/' + encodeURIComponent(old), {
+            method: 'PUT',
+            body: { name: name }
+          }).then(function () {
+            loadAdminCategories();
+            loadAdminProducts();
+            loadShop();
+          }).catch(function (e) { alert(e.message); });
+        };
+      }
+      btns = document.querySelectorAll('[data-cat-del]');
+      for (i2 = 0; i2 < btns.length; i2++) {
+        btns[i2].onclick = function () {
+          if (!confirm('确定删除这个分类？')) return;
+          var name = this.getAttribute('data-cat-del');
+          api('/api/admin/shop/categories/' + encodeURIComponent(name), { method: 'DELETE' })
+            .then(function () { loadAdminCategories(); loadShop(); })
+            .catch(function (e) { alert(e.message); });
+        };
+      }
+    }).catch(function (e) {
+      $('adminCategories').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+    });
+  }
+
+  function bindEvents() {
+    bindModals();
+
+    $('search').addEventListener('input', renderProducts);
+
+    $('detailOrder').onclick = function () {
+      if (state.detailProduct) {
+        closeModal('detailModal');
+        openOrder(state.detailProduct.id);
+      }
+    };
+
+    $('queryLink').onclick = function (e) {
+      e.preventDefault();
+      $('qf-msg').textContent = '';
+      openModal('queryModal');
+    };
+
+    $('queryForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      api('/api/shop/orders/query', {
+        method: 'POST',
+        body: { orderNo: $('qf-orderNo').value, contact: $('qf-contact').value }
+      }).then(function (o) {
+        $('qf-msg').className = 'msg ok';
+        $('qf-msg').textContent = '订单 ' + o.orderNo + '：' + o.productName +
+          ' × ' + o.quantity + '，合计 ' + money(o.total) +
+          '，状态：' + (STATUS[o.status] || o.status) + '。';
+      }).catch(function (err) {
+        $('qf-msg').className = 'msg err';
+        $('qf-msg').textContent = err.message;
+      });
+    });
+
+    $('of-qty').addEventListener('input', updateTotal);
+
+    $('orderForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p = state.orderProduct;
+      if (!p) return;
+      $('orderSubmit').disabled = true;
+      var requestId = 'r' + Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 10);
+      api('/api/shop/orders', {
+        method: 'POST',
+        body: {
+          productId: p.id,
+          quantity: parseInt($('of-qty').value, 10),
+          customerName: $('of-name').value,
+          contact: $('of-contact').value,
+          note: $('of-note').value,
+          requestId: requestId
+        }
+      }).then(function (o) {
+        $('of-msg').className = 'msg ok';
+        $('of-msg').textContent = '订单已提交，订单号 ' + o.orderNo +
+          '，合计 ' + money(o.total) +
+          '。店主会按您留下的联系方式确认付款和发货，请留意消息。';
+        loadShop();
+      }).catch(function (err) {
+        $('of-msg').className = 'msg err';
+        $('of-msg').textContent = err.message;
+      }).then(function () {
+        $('orderSubmit').disabled = false;
+      });
+    });
+
+    $('authBtn').onclick = function () {
+      if (state.me && !state.me.guest) {
+        api('/api/logout', { method: 'POST', body: {} })
+          .catch(function () {})
+          .then(function () {
+            setToken('');
+            state.me = { guest: true };
+            renderAuth();
+          });
+      } else {
+        openModal('loginModal');
+      }
+    };
+
+    $('loginForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      api('/api/login', {
+        method: 'POST',
+        body: {
+          account: $('lf-account').value,
+          pass: $('lf-pass').value,
+          remember: $('lf-remember').checked
+        }
+      }).then(function (r) {
+        setToken(r.token, r.remember);
+        closeModal('loginModal');
+        return loadMe();
+      }).then(function () {
+        if (state.me && state.me.role === 'admin') showAdmin();
+      }).catch(function (err) {
+        $('lf-msg').className = 'msg err';
+        $('lf-msg').textContent = err.message;
+      });
+    });
+
+    $('adminBtn').onclick = function () { showAdmin(); };
+
+    var tabs = document.querySelectorAll('[data-tab]');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].onclick = function () {
+        var names = ['products', 'orders', 'categories', 'settings'];
+        for (var k = 0; k < names.length; k++) {
+          $('tab-' + names[k]).style.display =
+            names[k] === this.getAttribute('data-tab') ? 'block' : 'none';
+        }
+      };
+    }
+
+    $('pf-cancel').onclick = function () { resetProductForm(); };
+
+    $('productForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      saveProduct({
+        id: $('pf-id').value || undefined,
+        name: $('pf-name').value,
+        category: $('pf-category').value,
+        region: $('pf-region').value,
+        denomination: $('pf-denomination').value,
+        stock: parseInt($('pf-stock').value, 10),
+        price: parseFloat($('pf-price').value),
+        originalPrice: $('pf-originalPrice').value === ''
+          ? null : parseFloat($('pf-originalPrice').value),
+        sortOrder: parseInt($('pf-sortOrder').value || '0', 10),
+        imageUrl: $('pf-imageUrl').value,
+        summary: $('pf-summary').value,
+        description: $('pf-description').value,
+        active: $('pf-active').checked
+      });
+    });
+
+    $('categoryForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      api('/api/admin/shop/categories', {
+        method: 'POST',
+        body: { name: $('cf-name').value }
+      }).then(function () {
+        $('cf-name').value = '';
+        $('cf-msg').className = 'msg ok';
+        $('cf-msg').textContent = '分类已添加。';
+        loadAdminCategories();
+        loadShop();
+      }).catch(function (err) {
+        $('cf-msg').className = 'msg err';
+        $('cf-msg').textContent = err.message;
+      });
+    });
+
+    $('settingsForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      api('/api/admin/shop/settings', {
+        method: 'PUT',
+        body: {
+          shopName: $('sf-shopName').value,
+          announcement: $('sf-announcement').value,
+          contact: $('sf-contact').value,
+          paymentNote: $('sf-paymentNote').value,
+          deliveryNote: $('sf-deliveryNote').value
+        }
+      }).then(function (s) {
+        renderSettings(s);
+        $('sf-msg').className = 'msg ok';
+        $('sf-msg').textContent = '设置已保存。';
+      }).catch(function (err) {
+        $('sf-msg').className = 'msg err';
+        $('sf-msg').textContent = err.message;
+      });
+    });
+  }
+
+  bindEvents();
+  loadShop();
+  loadMe().then(function () {
+    if (location.pathname.indexOf('/admin') === 0 &&
+        state.me && state.me.role === 'admin') {
+      showAdmin();
+    }
+  });
+})();
 `;
 
 const server = http.createServer(async (req, res) => {
