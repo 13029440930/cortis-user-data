@@ -453,7 +453,11 @@ textarea{min-height:82px;resize:vertical}.row{display:grid;grid-template-columns
 <div class="msg" id="lf-msg"></div>
 </form></div></div>
 
-<script>
+<script src="/shop.js?v=2"></script></body></html>`;
+
+
+const SHOP_JS = `
+window.addEventListener('error',function(e){var a=document.getElementById('announcement');if(a&&a.textContent.indexOf('加载中')===0)a.textContent='页面脚本出错：'+(e.message||'未知错误')+'，请刷新重试。';});
 var state={products:[],settings:null,me:null,category:'全部',orderProduct:null,adminProducts:[],editing:null,categories:[],detailProduct:null};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function token(){try{return sessionStorage.getItem('session_token')||localStorage.getItem('remember_token')||localStorage.getItem('cloudsite_token')||'';}catch(e){return '';}}
@@ -590,8 +594,7 @@ api('/api/admin/shop/settings',{method:'PUT',body:{shopName:$('sf-shopName').val
 .catch(function(err){$('sf-msg').className='msg err';$('sf-msg').textContent=err.message;});});
 
 loadShop();loadMe().then(function(){if(location.pathname.indexOf('/admin')===0&&state.me&&state.me.role==='admin')showAdmin();});
-</script></body></html>`;
-
+`;
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -869,6 +872,10 @@ const server = http.createServer(async (req, res) => {
 
 
     if (u.pathname.startsWith('/api/')) return send(res, { error: '接口不存在' }, 404);
+    if (u.pathname === '/shop.js') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(SHOP_JS);
+    }
     if (u.pathname === '/' || u.pathname === '/shop' || u.pathname === '/shop/' || u.pathname === '/admin/shop') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       return res.end(SHOP_HTML);
