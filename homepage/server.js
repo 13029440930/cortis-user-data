@@ -3,23 +3,17 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const PORT = process.env.PORT || 3000;
+// 卡网商城系统：客户端商城 + 管理员后台。旧云站页面与功能已全部移除，不再读取/暴露旧数据。
 // 管理员账号只从服务器环境变量读取，绝不写进代码/仓库：
-//   ADMIN_EMAIL    管理员登录邮箱（大王的谷歌邮箱）
-//   ADMIN_PASSWORD 管理员登录密码（已在 Altare 设置）
-//   GITHUB_TOKEN   把注册用户存到 GitHub homepage/users.json
+//   ADMIN_EMAIL    管理员登录邮箱
+//   ADMIN_PASSWORD 管理员登录密码
+//   GITHUB_TOKEN   商品/订单/设置/分类加密存 GitHub homepage/shop-*.json（无 token 时存本地 *.local.json，仅本地测试）
+//   DATA_SECRET    可选主秘密；轮换 GITHUB_TOKEN 前先把旧 token 设为 DATA_SECRET，否则旧密文解不开
+const PORT = process.env.PORT || 3000;
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const GH = 'https://api.github.com/repos/13029440930/cortis-user-data/contents/homepage/';
-const LOCAL_USERS = path.join(__dirname, 'users.local.json');
-const LOCAL_ABOUT = path.join(__dirname, 'about.local.json');
-const LOCAL_HIDDEN = path.join(__dirname, 'hidden-messages.local.json');
-const ABOUT_DEFAULT = { name: '暂未公开', intro: '暂未公开', role: '暂未公开', email: '暂未公开', phone: '暂未公开', other: '暂未公开', adminAvatar: '', adminName: '大王', adminTokenVersion: 0 };
 
-// ---- 数据私有化：users/about/hidden-messages 以 AES-256-GCM 加密后存公开仓库 ----
-// 主秘密优先 DATA_SECRET（可选，轮换 GITHUB_TOKEN 前先把旧 token 设为 DATA_SECRET 即可平滑迁移），
-// 其次 GITHUB_TOKEN，再次 ADMIN_PASSWORD；本地无任何秘密时用固定开发派生（仅本地测试，数据无保密性）。
-// 注意：主秘密变更（换 token 且未设 DATA_SECRET）后旧密文解不开、旧令牌失效，轮换前务必先备份/迁移。
 const MASTER_SECRET = process.env.DATA_SECRET || process.env.GITHUB_TOKEN || ADMIN_PASSWORD || 'yunzhan-local-dev-only';
 if (!process.env.DATA_SECRET && !process.env.GITHUB_TOKEN && !ADMIN_PASSWORD) {
   console.warn('[warn] no DATA_SECRET/GITHUB_TOKEN/ADMIN_PASSWORD set: using local-dev key derivation (local testing only)');
@@ -27,7 +21,7 @@ if (!process.env.DATA_SECRET && !process.env.GITHUB_TOKEN && !ADMIN_PASSWORD) {
 function deriveKey(label) {
   return crypto.createHmac('sha256', MASTER_SECRET).update('yunzhan:' + label + ':v1').digest();
 }
-const ENC_KEY = deriveKey('data-encryption'); // 与签名密钥域分离
+const ENC_KEY = deriveKey('data-encryption');
 const SIGN_KEY = deriveKey('session-signing');
 function isEncrypted(v) {
   return !!(v && typeof v === 'object' && !Array.isArray(v) && v.enc === 1 && v.iv && v.tag && v.data);
@@ -35,11 +29,10 @@ function isEncrypted(v) {
 function encryptData(name, data) {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', ENC_KEY, iv);
-  cipher.setAAD(Buffer.from(name)); // 绑定文件名，防密文在文件间调包
+  cipher.setAAD(Buffer.from(name));
   const ct = Buffer.concat([cipher.update(JSON.stringify(data), 'utf8'), cipher.final()]);
   return { enc: 1, iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: ct.toString('base64') };
 }
-// 读取兼容旧明文（迁移期）；解密失败直接抛错，绝不回退为空数据以免覆盖丢数据。
 function decryptData(name, stored) {
   if (!isEncrypted(stored)) return stored;
   const decipher = crypto.createDecipheriv('aes-256-gcm', ENC_KEY, Buffer.from(stored.iv, 'base64'));
@@ -48,7 +41,6 @@ function decryptData(name, stored) {
   const pt = Buffer.concat([decipher.update(Buffer.from(stored.data, 'base64')), decipher.final()]);
   return JSON.parse(pt.toString('utf8'));
 }
-
 async function ghFile(name) {
   const r = await fetch(GH + name, {
     headers: { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'site' },
@@ -69,8 +61,6 @@ async function ghPut(name, data, sha) {
   });
   if (!r.ok) throw new Error('gh' + r.status);
 }
-
-// 本地文件（仅本地测试）与 GitHub 走同一加密层；逻辑文件名作 AAD，本地/线上密文可互迁。
 function loadLocal(name, file) {
   let raw;
   try { raw = fs.readFileSync(file, 'utf8'); }
@@ -82,183 +72,20 @@ function saveLocal(name, file, data) {
   fs.writeFileSync(file, JSON.stringify(encryptData(name, data), null, 2));
 }
 
-// 用户存储：有 GITHUB_TOKEN 时存 GitHub（线上持久化，加密）；没有时存本地文件（仅本地测试）
-async function loadUsers() {
-  if (process.env.GITHUB_TOKEN) {
-    const f = await ghFile('users.json');
-    return { users: f.data || {}, sha: f.sha, encrypted: f.encrypted };
-  }
-  const f = loadLocal('users.json', LOCAL_USERS);
-  return { users: f.data || {}, sha: null, encrypted: f.encrypted };
-}
-async function saveUsers(users, sha) {
-  if (process.env.GITHUB_TOKEN) return ghPut('users.json', users, sha);
-  saveLocal('users.json', LOCAL_USERS, users);
-}
-
-async function loadAbout() {
-  if (process.env.GITHUB_TOKEN) {
-    const f = await ghFile('about.json');
-    return { about: { ...ABOUT_DEFAULT, ...(f.data || {}) }, sha: f.sha, encrypted: f.encrypted };
-  }
-  const f = loadLocal('about.json', LOCAL_ABOUT);
-  return { about: { ...ABOUT_DEFAULT, ...(f.data || {}) }, sha: null, encrypted: f.encrypted };
-}
-async function saveAbout(about, sha) {
-  if (process.env.GITHUB_TOKEN) return ghPut('about.json', about, sha);
-  saveLocal('about.json', LOCAL_ABOUT, about);
-}
-
-// 管理员头像/昵称存 about.json 的 adminAvatar/adminName 字段（管理员无 users.json 记录）；
-// 内存缓存避免 3 秒心跳 /api/me 每次都读 GitHub，上传/删除/改名时更新缓存。
-let adminProfileCache = null; // null=未加载
-async function getAdminProfile() {
-  if (adminProfileCache !== null) return adminProfileCache;
-  try {
-    const { about } = await loadAbout();
-    adminProfileCache = { avatar: about.adminAvatar || '', name: String(about.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName, tokenVersion: about.adminTokenVersion || 0 };
-  } catch (e) { return { avatar: '', name: ABOUT_DEFAULT.adminName, tokenVersion: 0 }; }
-  return adminProfileCache;
-}
-async function getAdminAvatar() { return (await getAdminProfile()).avatar; }
-async function getAdminName() { return (await getAdminProfile()).name; }
-// 头像校验：只接受 jpeg/png/webp 的 data URL，校验 base64 结构与文件魔数，上限 200KB；不接受 SVG/任意 URL
-const AVATAR_MAX = 200 * 1024;
-function parseAvatar(dataUrl) {
-  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(dataUrl || ''));
-  if (!m) return { error: '只支持 JPG/PNG/WebP 图片' };
-  const buf = Buffer.from(m[2], 'base64');
-  if (!buf.length) return { error: '图片数据无效' };
-  if (buf.length > AVATAR_MAX) return { error: '头像图片不能超过 200KB' };
-  if (buf.toString('base64').replace(/=+$/, '') !== m[2].replace(/=+$/, '')) return { error: '图片数据无效' };
-  const magicOk =
-    (m[1] === 'jpeg' && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ||
-    (m[1] === 'png' && buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 && buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a) ||
-    (m[1] === 'webp' && buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP');
-  if (!magicOk) return { error: '图片格式与内容不符' };
-  return { dataUrl: 'data:image/' + m[1] + ';base64,' + buf.toString('base64') };
-}
-
-// 隐藏纪念页留言：有 GITHUB_TOKEN 时存 GitHub homepage/hidden-messages.json；没有时存本地文件（仅本地测试）
-async function loadHiddenMessages() {
-  if (process.env.GITHUB_TOKEN) {
-    const f = await ghFile('hidden-messages.json');
-    return { messages: Array.isArray(f.data) ? f.data : [], sha: f.sha, encrypted: f.encrypted };
-  }
-  const f = loadLocal('hidden-messages.json', LOCAL_HIDDEN);
-  return { messages: Array.isArray(f.data) ? f.data : [], sha: null, encrypted: f.encrypted };
-}
-async function saveHiddenMessages(messages, sha) {
-  if (process.env.GITHUB_TOKEN) return ghPut('hidden-messages.json', messages, sha);
-  saveLocal('hidden-messages.json', LOCAL_HIDDEN, messages);
-}
-
-// 隐藏页权限：管理员（大王本人）默认可进；普通用户默认无权限，由管理员在后台开启
-// （users.json 中 canAccessHiddenPage 字段），服务端每次校验，不只靠前端拦截。
-async function canAccessHidden(session) {
-  if (!session) return false;
-  if (session.role === 'admin') return true;
-  const { users } = await loadUsers();
-  const usr = users[session.account];
-  return !!(usr && !usr.banned && usr.canAccessHiddenPage === true);
-}
-
-// 隐藏页内容（2026-12-17 大王确认：fanshui 静态界面模拟代替原情侣纪念页展示；
-// 原纪念页代码与 /api/hidden/messages 留言接口保留，切回时改前端渲染即可）。
-// fanshui.html 约 3.3M 不塞进 index.html：存仓库 homepage/fanshui.html，
-// 本路由校验登录+隐藏页权限后经 GitHub API 拉取（避开 raw 缓存延迟）并内存缓存 30 分钟；
-// 本地测试时优先读同目录 fanshui.html。注意仓库为公开仓库，此门控为站内访问控制。
-let fanshuiCache = null; // {at, html}
-async function loadFanshuiPage() {
-  const local = path.join(__dirname, 'fanshui.html');
-  if (fs.existsSync(local)) return fs.readFileSync(local, 'utf8');
-  if (fanshuiCache && Date.now() - fanshuiCache.at < 1800000) return fanshuiCache.html;
-  const r = await fetch(GH + 'fanshui.html', {
-    headers: { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, Accept: 'application/vnd.github.raw+json', 'User-Agent': 'site' },
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!r.ok) throw new Error('gh' + r.status);
-  const html = await r.text();
-  fanshuiCache = { at: Date.now(), html };
-  return html;
-}
-
-function hashPass(pass) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(pass, salt, 64).toString('hex');
-  return 'scrypt:' + salt + ':' + hash;
-}
-function verifyPass(pass, stored) {
-  if (!stored) return false;
-  if (stored.startsWith('scrypt:')) {
-    const [, salt, hash] = stored.split(':');
-    const calc = crypto.scryptSync(pass, salt, 64);
-    const orig = Buffer.from(hash, 'hex');
-    return calc.length === orig.length && crypto.timingSafeEqual(calc, orig);
-  }
-  // 兼容旧版 sha256 记录
-  return crypto.createHash('sha256').update(pass).digest('hex') === stored;
-}
-function safeEqual(a, b) {
-  const ba = Buffer.from(String(a)), bb = Buffer.from(String(b));
-  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
-}
-
-// 无状态签名令牌（HMAC-SHA256）：服务器重启不掉线。载荷含 account/role/name/exp/remember/nonce/tv。
-// 失效机制：用户记录 tokenVersion（改密/找回重置/管理员重置/封禁时递增，验签时比对 users.json）；
-// 管理员用 about.json 的 adminTokenVersion，并绑定 ADMIN_PASSWORD 指纹，改管理员密码旧令牌即失效。
-// 退出登录把 nonce 放进内存黑名单（重启后黑名单清空，被复制的旧令牌在过期前可能复活，属已知取舍）。
-// 旧版内存令牌与本格式不兼容，发布后所有人需重新登录一次。
+// 管理员无状态签名令牌（HMAC-SHA256，重启不掉线）；绑定 ADMIN_PASSWORD 指纹，改密码旧令牌失效。
+// 退出登录把 nonce 放进内存黑名单（重启后清空，属已知取舍）。
 const REMEMBER_MS = 30 * 24 * 3600 * 1000;
 const SESSION_MS = 12 * 3600 * 1000;
-const revokedNonces = new Map(); // nonce -> exp
+const revokedNonces = new Map();
 function adminPassFingerprint() {
   return crypto.createHmac('sha256', SIGN_KEY).update('admin-pass:' + ADMIN_PASSWORD).digest('hex').slice(0, 16);
 }
-function newSession(account, name, role, remember, tokenVersion) {
+function newAdminSession(remember) {
   const exp = Date.now() + (remember ? REMEMBER_MS : SESSION_MS);
-  const payload = { account, name, role, exp, remember: !!remember, nonce: crypto.randomBytes(12).toString('hex'), tv: tokenVersion || 0 };
-  if (role === 'admin') payload.pv = adminPassFingerprint();
+  const payload = { account: ADMIN_EMAIL, name: '管理员', role: 'admin', exp, remember: !!remember, nonce: crypto.randomBytes(12).toString('hex'), pv: adminPassFingerprint() };
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sig = crypto.createHmac('sha256', SIGN_KEY).update(body).digest('base64url');
   return { token: 'v1.' + body + '.' + sig, expiresAt: new Date(exp).toISOString(), remember: !!remember };
-}
-// 保密答案归一化后 scrypt 哈希存储，明文不落盘
-function normAnswer(a) { return String(a || '').trim().toLowerCase().replace(/\s+/g, ' '); }
-function hashAnswer(a) { return hashPass(normAnswer(a)); }
-function verifyAnswer(a, stored) { return !!stored && verifyPass(normAnswer(a), stored); }
-function parseSecurity(b) {
-  let q = String(b.question || '').trim().slice(0, 50);
-  if (q === '__custom__') q = String(b.questionCustom || '').trim().slice(0, 50);
-  const a = normAnswer(b.answer);
-  if (!q && !a) return { question: '', answerHash: null };
-  if (!q || !a) return null;
-  if (a.length > 50) return null;
-  return { question: q, answerHash: hashAnswer(a) };
-}
-// 找回密码限速：同账号+IP 15 分钟内答错 5 次锁定；另有 IP 全局上限防扫号
-const forgotFails = new Map();
-function forgotKey(account, ip) { return account + '|' + ip; }
-function forgotLocked(account, ip) {
-  const now = Date.now();
-  const f = forgotFails.get(forgotKey(account, ip));
-  const g = forgotFails.get('ip|' + ip);
-  return (f && now - f.at < 900000 && f.n >= 5) || (g && now - g.at < 900000 && g.n >= 20);
-}
-function recordForgotFail(account, ip) {
-  for (const k of [forgotKey(account, ip), 'ip|' + ip]) {
-    const f = forgotFails.get(k);
-    if (!f || Date.now() - f.at >= 900000) forgotFails.set(k, { n: 1, at: Date.now() });
-    else f.n++;
-  }
-}
-// 保密答案验证通过后发一次性重置令牌（10 分钟，内存存储，单次使用）
-const resetTokens = new Map();
-async function mustChangeGuard(session) {
-  if (!session || session.role === 'admin') return false;
-  const { users } = await loadUsers();
-  const usr = users[session.account];
-  return !!(usr && usr.mustChangePassword);
 }
 async function getSession(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -269,25 +96,17 @@ async function getSession(req) {
   if (given.length !== sig.length || !crypto.timingSafeEqual(given, sig)) return null;
   let p;
   try { p = JSON.parse(Buffer.from(parts[1], 'base64url').toString()); } catch (e) { return null; }
-  if (!p || !p.account || !p.exp || Date.now() > p.exp) return null;
+  if (!p || !p.exp || Date.now() > p.exp) return null;
   if (revokedNonces.has(p.nonce)) return null;
-  const base = { token, account: p.account, name: p.name || '', role: p.role || 'user', exp: p.exp, remember: !!p.remember, nonce: p.nonce };
-  if (base.role === 'admin') {
-    if (!ADMIN_EMAIL || base.account !== ADMIN_EMAIL) return null;
-    if (p.pv !== adminPassFingerprint()) return null;
-    const profile = await getAdminProfile();
-    if ((p.tv || 0) !== (profile.tokenVersion || 0)) return null;
-    return { ...base, name: profile.name };
-  }
-  const { users } = await loadUsers();
-  const usr = users[base.account];
-  if (!usr) return null;
-  // 封禁优先返回 banned 会话：3 秒心跳 /api/me 据此弹全屏封禁遮罩；其余接口均校验 banned 拿不到数据。
-  if (usr.banned) return { ...base, name: usr.nick || base.name, banned: true, banReason: usr.banReason || '' };
-  if ((p.tv || 0) !== (usr.tokenVersion || 0)) return null;
-  return { ...base, name: usr.nick || base.name };
+  // 只认管理员令牌；旧云站普通用户令牌一律无效
+  if (p.role !== 'admin' || !ADMIN_EMAIL || p.account !== ADMIN_EMAIL) return null;
+  if (p.pv !== adminPassFingerprint()) return null;
+  return { token, account: p.account, name: '管理员', role: 'admin', exp: p.exp, remember: !!p.remember, nonce: p.nonce };
 }
-
+function safeEqual(a, b) {
+  const ba = Buffer.from(String(a)), bb = Buffer.from(String(b));
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
 function readBody(req, limit) {
   limit = limit || 65536;
   return new Promise((resolve) => {
@@ -301,284 +120,501 @@ function send(res, obj, code = 200) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
 }
-
-// 登录限速：同一 IP 10 分钟内失败 10 次后暂停
-const fails = new Map();
-function tooManyFails(ip) {
-  const f = fails.get(ip);
+const loginFails = new Map();
+function tooManyLoginFails(ip) {
+  const f = loginFails.get(ip);
   return f && Date.now() - f.at < 600000 && f.n >= 10;
 }
-function recordFail(ip) {
-  const f = fails.get(ip);
-  if (!f || Date.now() - f.at >= 600000) fails.set(ip, { n: 1, at: Date.now() });
+function recordLoginFail(ip) {
+  const f = loginFails.get(ip);
+  if (!f || Date.now() - f.at >= 600000) loginFails.set(ip, { n: 1, at: Date.now() });
   else f.n++;
 }
 
-// 登录/注册日志：仅保存在服务器内存，重启后清空（管理后台展示真实记录，不编造历史）
-const authLogs = [];
-function parseUA(ua) {
-  ua = String(ua || '');
-  let browser = '未知', os = '未知', device = 'Desktop';
-  if (/Edg\//.test(ua)) browser = 'Edge';
-  else if (/Chrome\//.test(ua)) browser = 'Chrome';
-  else if (/Firefox\//.test(ua)) browser = 'Firefox';
-  else if (/Safari\//.test(ua)) browser = 'Safari';
-  if (/Windows/.test(ua)) os = 'Windows';
-  else if (/iPhone|iPad/.test(ua)) { os = 'iOS'; device = /iPad/.test(ua) ? 'iPad' : 'iPhone'; }
-  else if (/Android/.test(ua)) { os = 'Android'; device = 'Android'; }
-  else if (/Mac OS/.test(ua)) os = 'macOS';
-  else if (/Linux/.test(ua)) os = 'Linux';
-  return { browser, os, device };
+
+// ---- 卡网商城系统（2026-12-24）：客户端 / 与 /shop，管理员后台在商城页内；旧云站功能已全部移除 ----
+// 商品/订单/设置沿用 AES-256-GCM 加密存 GitHub homepage/*.json，本地无 token 时存 *.local.json。
+// 不存礼品卡卡密，不做自动付款/自动发卡；订单提交后由店主手动联系付款与发货。
+const LOCAL_SHOP_PRODUCTS = path.join(__dirname, 'shop-products.local.json');
+const LOCAL_SHOP_ORDERS = path.join(__dirname, 'shop-orders.local.json');
+const LOCAL_SHOP_SETTINGS = path.join(__dirname, 'shop-settings.local.json');
+const LOCAL_SHOP_CATEGORIES = path.join(__dirname, 'shop-categories.local.json');
+const SHOP_SETTINGS_DEFAULT = {
+  shopName: '云站商城',
+  announcement: '下单前请先确认商品的区服和面额与您的账户一致，不确定时请先联系客服。',
+  contact: '待店主填写',
+  paymentNote: '待店主填写',
+  deliveryNote: '待店主填写',
+};
+const SHOP_ORDER_STATUSES = ['pending_contact', 'pending_payment', 'paid', 'delivered', 'cancelled'];
+
+async function loadShopFile(name, localFile, fallback) {
+  if (process.env.GITHUB_TOKEN) {
+    const f = await ghFile(name);
+    return { data: f.data == null ? fallback : f.data, sha: f.sha };
+  }
+  const f = loadLocal(name, localFile);
+  return { data: f.data == null ? fallback : f.data, sha: null };
 }
-function logAuth(req, ip, account, type) {
-  const ua = parseUA(req.headers['user-agent']);
-  authLogs.unshift({ time: new Date().toISOString(), account, type, ip: ip || '', ...ua });
-  if (authLogs.length > 200) authLogs.length = 200;
+async function saveShopFile(name, localFile, data, sha) {
+  if (process.env.GITHUB_TOKEN) return ghPut(name, data, sha);
+  saveLocal(name, localFile, data);
+}
+const loadShopProducts = () => loadShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, []);
+const loadShopOrders = () => loadShopFile('shop-orders.json', LOCAL_SHOP_ORDERS, []);
+const loadShopCategories = () => loadShopFile('shop-categories.json', LOCAL_SHOP_CATEGORIES, ['礼品卡']);
+async function loadShopSettings() {
+  const f = await loadShopFile('shop-settings.json', LOCAL_SHOP_SETTINGS, {});
+  return { settings: { ...SHOP_SETTINGS_DEFAULT, ...(f.data && typeof f.data === 'object' ? f.data : {}) }, sha: f.sha };
 }
 
-const wCache = {};
-async function weather(ip) {
-  const key = ip || 'default';
-  if (wCache[key] && Date.now() - wCache[key].at < 1800000) return wCache[key].v;
-  let city = '大连', lat = 38.91, lon = 121.61;
-  try {
-    const q = ip && !/^(127\.|::1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) ? ip : '';
-    const r = await fetch('http://ip-api.com/json/' + q + '?lang=zh-CN', { signal: AbortSignal.timeout(5000) });
-    const j = await r.json();
-    if (j && j.lat) { city = j.city || city; lat = j.lat; lon = j.lon; }
-  } catch (e) {}
-  let v = { city, temp: '--', desc: '天气加载中', low: null, high: null };
-  try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto`, { signal: AbortSignal.timeout(5000) });
-    const j = await r.json();
-    const codes = { 0: '晴', 1: '晴间多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾', 51: '小雨', 53: '小雨', 55: '小雨', 61: '雨', 63: '雨', 65: '大雨', 71: '雪', 73: '雪', 75: '大雪', 80: '阵雨', 81: '阵雨', 82: '暴雨', 95: '雷雨' };
-    v = {
-      city,
-      temp: Math.round(j.current.temperature_2m),
-      desc: codes[j.current.weather_code] || '多云',
-      low: j.daily ? Math.round(j.daily.temperature_2m_min[0]) : null,
-      high: j.daily ? Math.round(j.daily.temperature_2m_max[0]) : null,
-    };
-  } catch (e) {}
-  wCache[key] = { at: Date.now(), v };
-  return v;
+// 进程内串行化商城写操作，避免同一实例并发写互相覆盖；
+// GitHub sha 冲突（409/422）时由调用方重新加载后重试，不静默覆盖。
+let shopWriteQueue = Promise.resolve();
+function withShopLock(fn) {
+  const run = shopWriteQueue.then(fn, fn);
+  shopWriteQueue = run.then(() => {}, () => {});
+  return run;
 }
+function isGhConflict(e) { return e && (e.message === 'gh409' || e.message === 'gh422'); }
+async function shopRetry(fn) {
+  let lastErr;
+  for (let i = 0; i < 3; i++) {
+    try { return await fn(); } catch (e) { lastErr = e; if (!isGhConflict(e)) throw e; }
+  }
+  const err = new Error('数据刚被更新，请刷新后重试');
+  err.statusCode = 409;
+  throw err;
+}
+
+function shopStr(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
+function shopPrice(v, required) {
+  if (v === '' || v == null) return required ? null : null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0 || n > 1000000) return undefined;
+  return Math.round(n * 100) / 100;
+}
+function shopInt(v, min, max) {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < min || n > max) return undefined;
+  return n;
+}
+// 校验并归一化商品输入；返回 {product} 或 {error}
+function validateProductInput(b, existing) {
+  const src = { ...(existing || {}), ...(b || {}) };
+  const name = shopStr(src.name, 80);
+  if (!name) return { error: '商品名称不能为空' };
+  const price = shopPrice(src.price, true);
+  if (price === null || price === undefined) return { error: '售价必须是大于 0 的数字' };
+  let originalPrice = null;
+  if (src.originalPrice !== '' && src.originalPrice != null) {
+    originalPrice = shopPrice(src.originalPrice, false);
+    if (originalPrice === undefined) return { error: '原价必须是大于 0 的数字' };
+  }
+  const stock = shopInt(src.stock == null ? 0 : src.stock, 0, 100000);
+  if (stock === undefined) return { error: '库存必须是 0 到 100000 的整数' };
+  const sortOrder = shopInt(src.sortOrder == null ? 0 : src.sortOrder, -10000, 10000);
+  if (sortOrder === undefined) return { error: '排序必须是整数' };
+  const imageUrl = shopStr(src.imageUrl, 500);
+  if (imageUrl && !/^https:\/\/[^\s"'<>]+$/i.test(imageUrl)) return { error: '图片链接只允许 https 地址' };
+  const now = new Date().toISOString();
+  return {
+    product: {
+      id: existing ? existing.id : 'p' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex'),
+      name,
+      category: shopStr(src.category, 40) || '礼品卡',
+      region: shopStr(src.region, 40),
+      denomination: shopStr(src.denomination, 40),
+      price,
+      originalPrice,
+      stock,
+      imageUrl,
+      summary: shopStr(src.summary, 200),
+      description: shopStr(src.description, 2000),
+      active: src.active === true || src.active === 'true' || src.active === 1,
+      sortOrder,
+      createdAt: existing ? existing.createdAt : now,
+      updatedAt: now,
+    },
+  };
+}
+function publicProduct(p) {
+  return {
+    id: p.id, name: p.name, category: p.category || '', region: p.region || '',
+    denomination: p.denomination || '', price: p.price, originalPrice: p.originalPrice || null,
+    stock: p.stock, imageUrl: p.imageUrl || '', summary: p.summary || '',
+    description: p.description || '', sortOrder: p.sortOrder || 0,
+  };
+}
+function sortProducts(list) {
+  return [...list].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+}
+async function requireShopAdmin(req, res) {
+  const s = await getSession(req);
+  if (!s) { send(res, { error: '请先登录' }, 401); return null; }
+  if (s.banned || s.role !== 'admin') { send(res, { error: '无权限' }, 403); return null; }
+  return s;
+}
+// 订单限流：同一 IP 10 分钟最多 10 单；相同 requestId 幂等返回原订单防重复提交
+const shopOrderHits = new Map();
+function shopOrderRateLimited(ip) {
+  const now = Date.now();
+  const arr = (shopOrderHits.get(ip) || []).filter((t) => now - t < 600000);
+  shopOrderHits.set(ip, arr);
+  return arr.length >= 10;
+}
+function recordShopOrderHit(ip) {
+  const arr = shopOrderHits.get(ip) || [];
+  arr.push(Date.now());
+  shopOrderHits.set(ip, arr);
+}
+
+const SHOP_HTML = `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>云站商城</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f5f7;color:#1d1d1f}
+a{color:inherit;text-decoration:none}.wrap{max-width:1080px;margin:auto;padding:0 16px 60px}
+header{position:sticky;top:0;z-index:20;background:rgba(251,251,253,.88);backdrop-filter:blur(18px);border-bottom:1px solid #e5e5ea}
+.nav{max-width:1080px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{font-size:21px;font-weight:800}.logo span{color:#0071e3}.nav nav{display:flex;gap:14px;color:#555;font-size:14px;margin-left:auto;flex-wrap:wrap}
+.btn{background:#0071e3;color:#fff;border:0;padding:9px 18px;border-radius:99px;font-size:14px;font-weight:700;cursor:pointer}
+.btn.ghost{background:#fff;color:#0071e3;border:1px solid #d2d2d7}.btn.danger{background:#d70015}.btn.small{padding:6px 13px;font-size:13px}
+.btn:disabled{background:#c7c7cc;cursor:not-allowed}
+.hero{padding:38px 0 8px}.eyebrow{color:#0071e3;font-weight:700}.hero h1{font-size:clamp(32px,6vw,54px);line-height:1.1;margin:8px 0}
+.hero p{color:#6e6e73;font-size:17px;line-height:1.65;max-width:720px}
+.notice{background:#fff8e6;border:1px solid #f2d48a;border-radius:18px;padding:15px 18px;line-height:1.7;margin:18px 0;white-space:pre-wrap}
+.chips{display:flex;gap:9px;overflow:auto;padding:10px 0 16px}.chip{white-space:nowrap;background:#fff;border:1px solid #e5e5ea;padding:8px 16px;border-radius:99px;cursor:pointer;font-size:14px}
+.chip.on{background:#1d1d1f;color:#fff}
+.search{width:100%;padding:13px 16px;border:1px solid #d2d2d7;border-radius:14px;font-size:16px;background:#fff}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0 8px}
+.step,.card,.panel{background:#fff;border-radius:20px;padding:19px;box-shadow:0 8px 28px rgba(0,0,0,.05)}
+.num{width:33px;height:33px;border-radius:50%;background:#0071e3;color:#fff;display:grid;place-items:center;font-weight:800}
+.step h3{margin:11px 0 5px;font-size:16px}.step p,.card p,.panel p{color:#6e6e73;line-height:1.65;margin:6px 0}
+h2{font-size:28px;margin:36px 0 15px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.art{height:145px;border-radius:15px;background:linear-gradient(135deg,#111,#3a3a3c 55%,#0071e3);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:17px;margin:-5px -5px 15px;overflow:hidden}
+.art img{width:100%;height:100%;object-fit:cover;border-radius:10px}.art b{font-size:24px}.art small{opacity:.82}
+.price{font-size:23px;font-weight:800;margin-top:8px}.price s{font-size:14px;color:#86868b;font-weight:400;margin-left:7px}
+.tag{display:inline-block;background:#e8f2ff;color:#0066cc;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700;margin-right:6px}
+.tag.off{background:#f2f2f7;color:#86868b}.stock{font-size:13px;color:#6e6e73}
+.empty{background:#fff;border-radius:20px;padding:34px 20px;text-align:center;color:#6e6e73;line-height:1.7}
+.faq details{background:#fff;border-radius:15px;padding:15px 18px;margin:9px 0}.faq summary{font-weight:700;cursor:pointer}.faq p{color:#6e6e73;line-height:1.7;white-space:pre-wrap}
+footer{color:#86868b;font-size:13px;line-height:1.75;padding-top:32px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}.sheet{background:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:24px}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:24px}}
+.sheet h3{margin:0 0 6px;font-size:22px}.sheet .sub{color:#6e6e73;line-height:1.6}
+label{display:block;font-size:14px;font-weight:700;margin:15px 0 6px}
+input,textarea,select{width:100%;padding:12px 13px;border:1px solid #d2d2d7;border-radius:12px;font-size:16px;background:#fff;font-family:inherit}
+textarea{min-height:82px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.msg{margin-top:13px;line-height:1.6;font-size:14px}.msg.err{color:#d70015}.msg.ok{color:#248a3d}
+.check{display:flex;gap:9px;align-items:center;font-weight:400}.check input{width:auto}
+#adminPanel{display:none;margin-top:34px}.adminTabs{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.adminItem{background:#fff;border-radius:16px;padding:15px 17px;margin:10px 0;box-shadow:0 5px 20px rgba(0,0,0,.04)}
+.adminItem .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+@media(max-width:760px){.steps{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.nav nav{order:3;width:100%}}
+</style></head><body>
+<header><div class="nav">
+<div class="logo" id="logo">云站<span>商城</span></div>
+<nav><a href="#products">商品</a><a href="#guide">使用说明</a><a href="#faq">常见问题</a><a href="#" id="queryLink">订单查询</a></nav>
+<button class="btn ghost small" id="adminBtn" style="display:none">商品后台</button>
+<button class="btn small" id="authBtn">登录</button>
+</div></header>
+<main class="wrap">
+<section class="hero">
+<div class="eyebrow">Apple 礼品卡</div>
+<h1>选对区服和面额，<br>再下单。</h1>
+<p>先确认您的 Apple 账户所属国家/地区，再选择对应区服和面额的礼品卡。提交订单后，店主会按您留下的联系方式与您确认付款和发货。</p>
+<div class="notice" id="announcement">加载中…</div>
+<input class="search" id="search" placeholder="搜索商品、区服或面额">
+<div class="chips" id="chips"></div>
+</section>
+<section class="steps">
+<div class="step"><div class="num">1</div><h3>选区服面额</h3><p>先核对账户地区，再选需要的面额。</p></div>
+<div class="step"><div class="num">2</div><h3>提交订单</h3><p>填写联系人和邮箱或联系方式。</p></div>
+<div class="step"><div class="num">3</div><h3>确认付款</h3><p id="stepPay">待店主填写</p></div>
+<div class="step"><div class="num">4</div><h3>查收发货</h3><p id="stepDelivery">待店主填写</p></div>
+</section>
+
+<section id="adminPanel">
+<h2>商品后台</h2>
+<div class="adminTabs">
+<button class="btn small" data-tab="products">商品管理</button>
+<button class="btn ghost small" data-tab="orders">订单</button>
+<button class="btn ghost small" data-tab="categories">分类管理</button>
+<button class="btn ghost small" data-tab="settings">商城设置</button>
+</div>
+<div id="tab-products">
+<form class="panel" id="productForm">
+<h3 id="productFormTitle" style="margin-top:0">添加商品</h3>
+<input type="hidden" id="pf-id">
+<label>商品名称 *</label><input id="pf-name" maxlength="80" placeholder="例如：Apple 礼品卡 美区 25 美元">
+<div class="row"><div><label>分类</label><input id="pf-category" maxlength="40" placeholder="礼品卡" list="categoryList"><datalist id="categoryList"></datalist></div>
+<div><label>区服</label><input id="pf-region" maxlength="40" placeholder="美区 / 港区 / 中国区"></div></div>
+<div class="row"><div><label>面额</label><input id="pf-denomination" maxlength="40" placeholder="25 美元"></div>
+<div><label>库存 *</label><input id="pf-stock" type="number" min="0" step="1" value="0"></div></div>
+<div class="row"><div><label>售价（元）*</label><input id="pf-price" type="number" min="0" step="0.01" placeholder="例如 185"></div>
+<div><label>原价（元，可选）</label><input id="pf-originalPrice" type="number" min="0" step="0.01"></div></div>
+<div class="row"><div><label>排序（小在前）</label><input id="pf-sortOrder" type="number" step="1" value="0"></div>
+<div><label>图片链接（https，可选）</label><input id="pf-imageUrl" maxlength="500" placeholder="https://…"></div></div>
+<label>简介</label><input id="pf-summary" maxlength="200" placeholder="一句话介绍">
+<label>详情 / 使用说明</label><textarea id="pf-description" maxlength="2000"></textarea>
+<label class="check"><input type="checkbox" id="pf-active" checked> 上架（客户端可见）</label>
+<div style="display:flex;gap:9px;margin-top:17px;flex-wrap:wrap">
+<button class="btn" type="submit">保存商品</button>
+<button class="btn ghost" type="button" id="pf-cancel" style="display:none">取消编辑</button>
+</div><div class="msg" id="pf-msg"></div>
+</form>
+<div id="adminProducts"></div>
+</div>
+<div id="tab-orders" style="display:none"><div id="adminOrders"></div></div>
+<div id="tab-categories" style="display:none">
+<form class="panel" id="categoryForm"><h3 style="margin-top:0">添加分类</h3>
+<label>分类名称</label><input id="cf-name" maxlength="40" placeholder="例如：美区礼品卡">
+<div style="margin-top:15px"><button class="btn" type="submit">添加分类</button></div>
+<div class="msg" id="cf-msg"></div></form>
+<div id="adminCategories"></div></div>
+<div id="tab-settings" style="display:none">
+<form class="panel" id="settingsForm">
+<label>店名</label><input id="sf-shopName" maxlength="40">
+<label>公告 / 重要提示</label><textarea id="sf-announcement" maxlength="600"></textarea>
+<label>客服联系方式</label><input id="sf-contact" maxlength="120">
+<label>付款说明</label><textarea id="sf-paymentNote" maxlength="600"></textarea>
+<label>发货说明</label><textarea id="sf-deliveryNote" maxlength="600"></textarea>
+<div style="margin-top:17px"><button class="btn" type="submit">保存设置</button></div>
+<div class="msg" id="sf-msg"></div>
+</form></div>
+</section>
+
+<h2 id="products">商品</h2>
+<section class="grid" id="grid"></section>
+<div class="empty" id="empty" style="display:none">暂时还没有上架商品。<br>店主在后台添加并上架后，这里会立即显示。</div>
+
+<h2 id="guide">怎么选、怎么用</h2>
+<section class="panel">
+<p><b>第一步看区服：</b>打开 App Store，确认当前 Apple 账户所属国家/地区，礼品卡通常只能兑换到对应区服的账户。</p>
+<p><b>第二步看面额：</b>按实际需要选择面额，不要只看价格买错区服。</p>
+<p><b>第三步兑换：</b>收到卡后，在 App Store 的兑换入口按官方提示操作。卡密不要发给陌生人，也不要在非官方页面填写。</p>
+</section>
+<h2 id="faq">常见问题</h2>
+<section class="faq">
+<details><summary>怎么付款？</summary><p id="faqPay">待店主填写</p></details>
+<details><summary>怎么发货、多久到？</summary><p id="faqDelivery">待店主填写</p></details>
+<details><summary>怎么联系客服？</summary><p id="faqContact">待店主填写</p></details>
+<details><summary>买错区服怎么办？</summary><p>下单前请先核对账户区服；如已下单，请尽快按页面上的客服联系方式联系店主确认，兑换前不要把卡密发给任何人。</p></details>
+</section>
+<footer>本站不是 Apple 官方网站，Apple 及相关商标归其权利人所有。商品的区服、面额、价格、库存与售后规则以页面展示及店主确认内容为准。</footer>
+</main>
+
+<div class="modal" id="orderModal"><div class="sheet">
+<h3 id="orderTitle">提交订单</h3><div class="sub" id="orderSub"></div>
+<form id="orderForm">
+<label>数量 *</label><input id="of-qty" type="number" min="1" step="1" value="1">
+<label>联系人 *</label><input id="of-name" maxlength="40" placeholder="怎么称呼您">
+<label>邮箱或联系方式 *</label><input id="of-contact" maxlength="120" placeholder="邮箱 / 微信 / 手机号">
+<label>备注</label><textarea id="of-note" maxlength="300" placeholder="可选"></textarea>
+<div class="sub" id="orderTotal" style="margin-top:13px;font-weight:700"></div>
+<div style="display:flex;gap:9px;margin-top:17px;flex-wrap:wrap">
+<button class="btn" type="submit" id="orderSubmit">提交订单</button>
+<button class="btn ghost" type="button" data-close="orderModal">取消</button></div>
+<div class="msg" id="of-msg"></div>
+</form></div></div>
+
+<div class="modal" id="detailModal"><div class="sheet">
+<h3 id="detailTitle"></h3><div class="sub" id="detailSub"></div>
+<div id="detailBody" style="line-height:1.75;color:#444;margin-top:12px;white-space:pre-wrap"></div>
+<div class="price" id="detailPrice"></div><div class="stock" id="detailStock"></div>
+<div style="display:flex;gap:9px;margin-top:17px;flex-wrap:wrap">
+<button class="btn" id="detailOrder">立即下单</button>
+<button class="btn ghost" data-close="detailModal">关闭</button></div>
+</div></div>
+
+<div class="modal" id="queryModal"><div class="sheet">
+<h3>订单查询</h3><div class="sub">输入下单时的订单号和联系方式查询状态。</div>
+<form id="queryForm">
+<label>订单号</label><input id="qf-orderNo" maxlength="40" placeholder="例如 S…">
+<label>下单联系方式</label><input id="qf-contact" maxlength="120" placeholder="邮箱 / 微信 / 手机号">
+<div style="display:flex;gap:9px;margin-top:17px;flex-wrap:wrap">
+<button class="btn" type="submit">查询</button>
+<button class="btn ghost" type="button" data-close="queryModal">取消</button></div>
+<div class="msg" id="qf-msg"></div>
+</form></div></div>
+
+<div class="modal" id="loginModal"><div class="sheet">
+<h3>登录</h3><div class="sub">仅管理员登录。登录后可进入商品后台添加商品、管理订单。</div>
+<form id="loginForm">
+<label>账号 / 邮箱</label><input id="lf-account" autocomplete="username">
+<label>密码</label><input id="lf-pass" type="password" autocomplete="current-password">
+<label class="check"><input type="checkbox" id="lf-remember" checked> 记住登录</label>
+<div style="display:flex;gap:9px;margin-top:17px;flex-wrap:wrap">
+<button class="btn" type="submit">登录</button>
+<button class="btn ghost" type="button" data-close="loginModal">取消</button></div>
+<div class="msg" id="lf-msg"></div>
+</form></div></div>
+
+<script>
+var state={products:[],settings:null,me:null,category:'全部',orderProduct:null,adminProducts:[],editing:null,categories:[],detailProduct:null};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function token(){try{return sessionStorage.getItem('session_token')||localStorage.getItem('remember_token')||localStorage.getItem('cloudsite_token')||'';}catch(e){return '';}}
+function setToken(t,remember){try{localStorage.removeItem('remember_token');localStorage.removeItem('cloudsite_token');sessionStorage.removeItem('session_token');if(t){if(remember===false)sessionStorage.setItem('session_token',t);else localStorage.setItem('remember_token',t);}}catch(e){}}
+function api(path,opts){opts=opts||{};opts.headers=Object.assign({'Content-Type':'application/json'},opts.headers||{});var t=token();if(t)opts.headers.Authorization='Bearer '+t;if(opts.body&&typeof opts.body!=='string')opts.body=JSON.stringify(opts.body);return fetch(path,opts).then(function(r){return r.json().catch(function(){return{};}).then(function(j){if(!r.ok)throw new Error(j.error||'请求失败');return j;});});}
+function money(n){return '¥'+Number(n).toFixed(2).replace(/\.00$/,'');}
+function $(id){return document.getElementById(id);}
+function openModal(id){$(id).classList.add('open');}function closeModal(id){$(id).classList.remove('open');}
+document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){closeModal(b.getAttribute('data-close'));};});
+document.querySelectorAll('.modal').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('open');});});
+
+function renderSettings(s){state.settings=s;document.title=s.shopName||'云站商城';$('logo').textContent=s.shopName||'云站商城';
+$('announcement').textContent=s.announcement||'';$('stepPay').textContent=s.paymentNote||'待店主填写';$('stepDelivery').textContent=s.deliveryNote||'待店主填写';
+$('faqPay').textContent=s.paymentNote||'待店主填写';$('faqDelivery').textContent=s.deliveryNote||'待店主填写';$('faqContact').textContent=s.contact||'待店主填写';
+$('sf-shopName').value=s.shopName||'';$('sf-announcement').value=s.announcement||'';$('sf-contact').value=s.contact||'';$('sf-paymentNote').value=s.paymentNote||'';$('sf-deliveryNote').value=s.deliveryNote||'';}
+
+function renderChips(){var cats=['全部'];state.categories.forEach(function(c){if(cats.indexOf(c)<0)cats.push(c);});state.products.forEach(function(p){var c=p.category||'礼品卡';if(cats.indexOf(c)<0)cats.push(c);});$('categoryList').innerHTML=state.categories.map(function(c){return '<option value="'+esc(c)+'">';}).join('');
+$('chips').innerHTML=cats.map(function(c){return '<button class="chip'+(state.category===c?' on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>';}).join('');
+document.querySelectorAll('[data-cat]').forEach(function(b){b.onclick=function(){state.category=b.getAttribute('data-cat');renderChips();renderProducts();};});}
+
+function renderProducts(){var q=$('search').value.trim().toLowerCase();
+var list=state.products.filter(function(p){if(state.category!=='全部'&&(p.category||'礼品卡')!==state.category)return false;
+return !q||(p.name+' '+p.region+' '+p.denomination+' '+p.category).toLowerCase().indexOf(q)>=0;});
+$('empty').style.display=list.length?'none':'block';
+$('grid').innerHTML=list.map(function(p){
+var art=(p.imageUrl&&/^https:\/\//i.test(p.imageUrl))?'<div class="art" style="padding:0"><img src="'+esc(p.imageUrl)+'" alt=""></div>'
+:'<div class="art"><small>APPLE GIFT CARD</small><b>'+esc(p.region||p.category||'礼品卡')+'</b><small>'+esc(p.denomination||'')+'</small></div>';
+return '<article class="card">'+art
++'<span class="tag">'+esc(p.category||'礼品卡')+'</span>'+(p.region?'<span class="tag">'+esc(p.region)+'</span>':'')
++'<h3>'+esc(p.name)+'</h3>'+(p.summary?'<p>'+esc(p.summary)+'</p>':'')
++(p.description?'<p>'+esc(p.description)+'</p>':'')
++'<div class="price">'+money(p.price)+(p.originalPrice?'<s>'+money(p.originalPrice)+'</s>':'')+'</div>'
++'<div class="stock">'+(p.stock>0?'库存 '+p.stock+' 张':'暂时缺货')+'</div>'
++'<div style="display:flex;gap:8px;margin-top:13px"><button class="btn ghost" style="flex:1" data-detail="'+esc(p.id)+'">详情</button><button class="btn" style="flex:1" data-order="'+esc(p.id)+'" '+(p.stock>0?'':'disabled')+'>'+(p.stock>0?'立即下单':'缺货')+'</button></div></article>';}).join('');
+document.querySelectorAll('[data-order]').forEach(function(b){b.onclick=function(){openOrder(b.getAttribute('data-order'));};});document.querySelectorAll('[data-detail]').forEach(function(b){b.onclick=function(){openDetail(b.getAttribute('data-detail'));};});}
+
+function loadShop(){return Promise.all([api('/api/shop/settings'),api('/api/shop/products'),api('/api/shop/categories')]).then(function(r){renderSettings(r[0]);state.products=r[1];state.categories=r[2];renderChips();renderProducts();}).catch(function(e){$('announcement').textContent='加载失败，请刷新重试。';});}
+$('search').addEventListener('input',renderProducts);
+
+function openDetail(id){var p=state.products.filter(function(x){return x.id===id;})[0];if(!p)return;state.detailProduct=p;
+$('detailTitle').textContent=p.name;$('detailSub').textContent=(p.category||'')+(p.region?' · '+p.region:'')+(p.denomination?' · '+p.denomination:'');
+$('detailBody').textContent=(p.summary?p.summary+'\n\n':'')+(p.description||'暂无详细说明，下单前可联系客服确认。');
+$('detailPrice').textContent=money(p.price);$('detailStock').textContent=p.stock>0?'库存 '+p.stock+' 张':'暂时缺货';
+$('detailOrder').disabled=p.stock<=0;openModal('detailModal');}
+$('detailOrder').onclick=function(){if(state.detailProduct){closeModal('detailModal');openOrder(state.detailProduct.id);}};
+$('queryLink').onclick=function(e){e.preventDefault();$('qf-msg').textContent='';openModal('queryModal');};
+$('queryForm').addEventListener('submit',function(e){e.preventDefault();
+api('/api/shop/orders/query',{method:'POST',body:{orderNo:$('qf-orderNo').value,contact:$('qf-contact').value}})
+.then(function(o){$('qf-msg').className='msg ok';$('qf-msg').textContent='订单 '+o.orderNo+'：'+o.productName+' × '+o.quantity+'，合计 '+money(o.total)+'，状态：'+(STATUS[o.status]||o.status)+'。';})
+.catch(function(err){$('qf-msg').className='msg err';$('qf-msg').textContent=err.message;});});
+function openOrder(id){var p=state.products.filter(function(x){return x.id===id;})[0];if(!p)return;state.orderProduct=p;
+$('orderTitle').textContent='提交订单';$('orderSub').textContent=p.name+' · '+money(p.price)+' / 张 · 库存 '+p.stock;
+$('of-qty').value=1;$('of-qty').max=p.stock;$('of-msg').textContent='';$('of-msg').className='msg';updateTotal();openModal('orderModal');}
+function updateTotal(){var p=state.orderProduct;if(!p)return;var q=Math.max(1,parseInt($('of-qty').value||'1',10)||1);$('orderTotal').textContent='合计 '+money(p.price*q)+'（提交后店主联系您确认付款）';}
+$('of-qty').addEventListener('input',updateTotal);
+$('orderForm').addEventListener('submit',function(e){e.preventDefault();var p=state.orderProduct;if(!p)return;
+$('orderSubmit').disabled=true;
+api('/api/shop/orders',{method:'POST',body:{productId:p.id,quantity:parseInt($('of-qty').value,10),customerName:$('of-name').value,contact:$('of-contact').value,note:$('of-note').value,requestId:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}})
+.then(function(o){$('of-msg').className='msg ok';$('of-msg').textContent='订单已提交，订单号 '+o.orderNo+'，合计 '+money(o.total)+'。店主会按您留下的联系方式确认付款和发货，请留意消息。';loadShop();})
+.catch(function(err){$('of-msg').className='msg err';$('of-msg').textContent=err.message;})
+.then(function(){$('orderSubmit').disabled=false;});});
+
+function renderAuth(){var me=state.me;var logged=me&&!me.guest;
+$('authBtn').textContent=logged?'管理员 · 退出':'管理员登录';
+$('adminBtn').style.display=(logged&&me.role==='admin')?'inline-block':'none';
+if(!(logged&&me.role==='admin'))$('adminPanel').style.display='none';}
+function loadMe(){if(!token()){state.me={guest:true};renderAuth();return Promise.resolve();}
+return api('/api/me?light=1').then(function(me){state.me=me;renderAuth();}).catch(function(){state.me={guest:true};renderAuth();});}
+$('authBtn').onclick=function(){if(state.me&&!state.me.guest){api('/api/logout',{method:'POST',body:{}}).catch(function(){}).then(function(){setToken('');state.me={guest:true};renderAuth();});}else openModal('loginModal');};
+$('loginForm').addEventListener('submit',function(e){e.preventDefault();
+api('/api/login',{method:'POST',body:{account:$('lf-account').value,pass:$('lf-pass').value,remember:$('lf-remember').checked}})
+.then(function(r){setToken(r.token,r.remember);closeModal('loginModal');return loadMe();})
+.then(function(){if(state.me&&state.me.role==='admin')showAdmin();})
+.catch(function(err){$('lf-msg').className='msg err';$('lf-msg').textContent=err.message;});});
+$('adminBtn').onclick=function(){showAdmin();};
+function showAdmin(){$('adminPanel').style.display='block';$('adminPanel').scrollIntoView({behavior:'smooth'});loadAdminProducts();loadAdminOrders();loadAdminCategories();}
+document.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){['products','orders','categories','settings'].forEach(function(t){$('tab-'+t).style.display=t===b.getAttribute('data-tab')?'block':'none';});};});
+
+function loadAdminProducts(){return api('/api/admin/shop/products').then(function(list){state.adminProducts=list;
+$('adminProducts').innerHTML=list.length?list.map(function(p){return '<div class="adminItem"><b>'+esc(p.name)+'</b> '
++'<span class="tag'+(p.active?'':' off')+'">'+(p.active?'已上架':'未上架')+'</span>'
++'<div class="stock">'+esc(p.category||'')+' · '+esc(p.region||'')+' · '+esc(p.denomination||'')+' · '+money(p.price)+' · 库存 '+p.stock+' · 排序 '+(p.sortOrder||0)+'</div>'
++'<div class="acts"><button class="btn ghost small" data-edit="'+esc(p.id)+'">编辑</button>'
++'<button class="btn ghost small" data-toggle="'+esc(p.id)+'">'+(p.active?'下架':'上架')+'</button>'
++'<button class="btn danger small" data-del="'+esc(p.id)+'">删除</button></div></div>';}).join('')
+:'<div class="empty">还没有商品，用上面的表单添加第一个。</div>';
+document.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){editProduct(b.getAttribute('data-edit'));};});
+document.querySelectorAll('[data-toggle]').forEach(function(b){b.onclick=function(){var p=state.adminProducts.filter(function(x){return x.id===b.getAttribute('data-toggle');})[0];if(p)saveProduct(Object.assign({},p,{active:!p.active}));};});
+document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(!confirm('确定删除这个商品？'))return;api('/api/admin/shop/products/'+encodeURIComponent(b.getAttribute('data-del')),{method:'DELETE'}).then(function(){loadAdminProducts();loadShop();}).catch(function(e){alert(e.message);});};});
+}).catch(function(e){$('adminProducts').innerHTML='<div class="empty">'+esc(e.message)+'</div>';});}
+
+function editProduct(id){var p=state.adminProducts.filter(function(x){return x.id===id;})[0];if(!p)return;state.editing=p;
+$('productFormTitle').textContent='编辑商品';$('pf-cancel').style.display='inline-block';
+['id','name','category','region','denomination','stock','price','originalPrice','sortOrder','imageUrl','summary','description'].forEach(function(k){$('pf-'+k).value=p[k]==null?'':p[k];});
+$('pf-active').checked=!!p.active;$('productForm').scrollIntoView({behavior:'smooth'});}
+$('pf-cancel').onclick=function(){resetProductForm();};
+function resetProductForm(){state.editing=null;$('productForm').reset();$('pf-id').value='';$('pf-stock').value=0;$('pf-sortOrder').value=0;$('pf-active').checked=true;$('productFormTitle').textContent='添加商品';$('pf-cancel').style.display='none';}
+function saveProduct(p){var isEdit=!!p.id;
+return api(isEdit?'/api/admin/shop/products/'+encodeURIComponent(p.id):'/api/admin/shop/products',{method:isEdit?'PUT':'POST',body:p})
+.then(function(){resetProductForm();$('pf-msg').className='msg ok';$('pf-msg').textContent='已保存，客户端已更新。';loadAdminProducts();loadShop();})
+.catch(function(e){$('pf-msg').className='msg err';$('pf-msg').textContent=e.message;});}
+$('productForm').addEventListener('submit',function(e){e.preventDefault();
+saveProduct({id:$('pf-id').value||undefined,name:$('pf-name').value,category:$('pf-category').value,region:$('pf-region').value,denomination:$('pf-denomination').value,stock:parseInt($('pf-stock').value,10),price:parseFloat($('pf-price').value),originalPrice:$('pf-originalPrice').value===''?null:parseFloat($('pf-originalPrice').value),sortOrder:parseInt($('pf-sortOrder').value||'0',10),imageUrl:$('pf-imageUrl').value,summary:$('pf-summary').value,description:$('pf-description').value,active:$('pf-active').checked});});
+
+var STATUS={pending_contact:'待联系',pending_payment:'待付款',paid:'已付款',delivered:'已发货',cancelled:'已取消'};
+function loadAdminOrders(){return api('/api/admin/shop/orders').then(function(list){
+$('adminOrders').innerHTML=list.length?list.map(function(o){var opts=Object.keys(STATUS).map(function(k){return '<option value="'+k+'"'+(o.status===k?' selected':'')+'>'+STATUS[k]+'</option>';}).join('');
+return '<div class="adminItem"><b>'+esc(o.orderNo)+'</b> <span class="tag">'+esc(STATUS[o.status]||o.status)+'</span>'
++'<div class="stock">'+esc(o.productName)+' × '+o.quantity+' · 合计 '+money(o.total)+'<br>联系人 '+esc(o.customerName)+' · '+esc(o.contact)+(o.note?'<br>备注 '+esc(o.note):'')+'<br>'+esc(String(o.createdAt||'').replace('T',' ').slice(0,19))+'</div>'
++'<div class="acts"><select id="os-'+esc(o.id)+'" style="width:auto">'+opts+'</select>'
++'<button class="btn small" data-order-save="'+esc(o.id)+'">保存状态</button></div></div>';}).join('')
+:'<div class="empty">还没有订单。</div>';
+document.querySelectorAll('[data-order-save]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-order-save');
+api('/api/admin/shop/orders/'+encodeURIComponent(id),{method:'PUT',body:{status:$('os-'+id).value}}).then(function(){loadAdminOrders();loadShop();loadAdminProducts();}).catch(function(e){alert(e.message);});};});
+}).catch(function(e){$('adminOrders').innerHTML='<div class="empty">'+esc(e.message)+'</div>';});}
+
+function loadAdminCategories(){return api('/api/admin/shop/categories').then(function(list){state.categories=list;renderChips();
+$('adminCategories').innerHTML=list.length?list.map(function(c){return '<div class="adminItem"><b>'+esc(c)+'</b><div class="acts">'
++'<button class="btn ghost small" data-cat-rename="'+esc(c)+'">改名</button>'
++'<button class="btn danger small" data-cat-del="'+esc(c)+'">删除</button></div></div>';}).join('')
+:'<div class="empty">还没有分类。</div>';
+document.querySelectorAll('[data-cat-rename]').forEach(function(b){b.onclick=function(){var old=b.getAttribute('data-cat-rename');var name=prompt('分类改名为',old);if(!name||name.trim()===old)return;
+api('/api/admin/shop/categories/'+encodeURIComponent(old),{method:'PUT',body:{name:name}}).then(function(){loadAdminCategories();loadAdminProducts();loadShop();}).catch(function(e){alert(e.message);});};});
+document.querySelectorAll('[data-cat-del]').forEach(function(b){b.onclick=function(){if(!confirm('确定删除这个分类？'))return;
+api('/api/admin/shop/categories/'+encodeURIComponent(b.getAttribute('data-cat-del')),{method:'DELETE'}).then(function(){loadAdminCategories();loadShop();}).catch(function(e){alert(e.message);});};});
+}).catch(function(e){$('adminCategories').innerHTML='<div class="empty">'+esc(e.message)+'</div>';});}
+$('categoryForm').addEventListener('submit',function(e){e.preventDefault();
+api('/api/admin/shop/categories',{method:'POST',body:{name:$('cf-name').value}})
+.then(function(){$('cf-name').value='';$('cf-msg').className='msg ok';$('cf-msg').textContent='分类已添加。';loadAdminCategories();loadShop();})
+.catch(function(err){$('cf-msg').className='msg err';$('cf-msg').textContent=err.message;});});
+$('settingsForm').addEventListener('submit',function(e){e.preventDefault();
+api('/api/admin/shop/settings',{method:'PUT',body:{shopName:$('sf-shopName').value,announcement:$('sf-announcement').value,contact:$('sf-contact').value,paymentNote:$('sf-paymentNote').value,deliveryNote:$('sf-deliveryNote').value}})
+.then(function(s){renderSettings(s);$('sf-msg').className='msg ok';$('sf-msg').textContent='设置已保存。';})
+.catch(function(err){$('sf-msg').className='msg err';$('sf-msg').textContent=err.message;});});
+
+loadShop();loadMe().then(function(){if(location.pathname.indexOf('/admin')===0&&state.me&&state.me.role==='admin')showAdmin();});
+</script></body></html>`;
+
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
   try {
-    if (u.pathname === '/api/weather') return send(res, await weather(ip));
-
-    if (u.pathname === '/api/me') {
+    if (u.pathname === '/api/me' && req.method === 'GET') {
       const s = await getSession(req);
       if (!s) return send(res, { guest: true });
-      if (s.banned) return send(res, { guest: true, banned: true, banReason: s.banReason || '' });
-      let createdAt = null;
-      let canAccessHiddenPage = s.role === 'admin';
-      let mustChangePassword = false, hasSecurityQuestion = false, securityQuestion = '';
-      let avatar = null;
-      let name = s.name;
-      if (s.role === 'admin') {
-        const adminProfile = await getAdminProfile();
-        avatar = adminProfile.avatar || null;
-        name = adminProfile.name;
-      }
-      if (s.role !== 'admin') {
-        const { users } = await loadUsers();
-        const usr = users[s.account];
-        if (!usr) return send(res, { guest: true });
-        if (usr.banned) return send(res, { guest: true, banned: true, banReason: usr.banReason || '' });
-        createdAt = usr.createdAt || null;
-        canAccessHiddenPage = usr.canAccessHiddenPage === true;
-        mustChangePassword = !!usr.mustChangePassword;
-        hasSecurityQuestion = !!usr.securityAnswerHash;
-        securityQuestion = usr.securityQuestion || '';
-        avatar = usr.avatar || null;
-      }
-      const me = { account: s.account, name, role: s.role, createdAt, canAccessHiddenPage, mustChangePassword, hasSecurityQuestion, securityQuestion, avatar };
-      if (u.searchParams.get('light')) delete me.avatar; // 3 秒心跳用，避免反复传头像数据
-      return send(res, me);
+      return send(res, { account: s.account, name: s.name, role: 'admin' });
     }
-
-    // 头像上传/删除：POST {avatar: dataUrl} 保存，POST {avatar: null} 或 DELETE 删除恢复默认
-    if (u.pathname === '/api/avatar' && (req.method === 'POST' || req.method === 'DELETE')) {
-      const s = await getSession(req);
-      if (!s) return send(res, { error: '请先登录' }, 401);
-      if (s.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: s.banReason || '' }, 403);
-      const b = req.method === 'DELETE' ? { avatar: null } : await readBody(req, 400000);
-      if (b.__tooLarge) return send(res, { error: '头像图片不能超过 200KB' }, 413);
-      let avatar = null;
-      if (b.avatar !== null && b.avatar !== undefined && b.avatar !== '') {
-        const parsed = parseAvatar(b.avatar);
-        if (parsed.error) return send(res, { error: parsed.error }, 400);
-        avatar = parsed.dataUrl;
-      }
-      if (s.role === 'admin') {
-        const { about, sha } = await loadAbout();
-        about.adminAvatar = avatar || '';
-        await saveAbout(about, sha);
-        adminProfileCache = { avatar: about.adminAvatar, name: String(about.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName, tokenVersion: about.adminTokenVersion || 0 };
-        return send(res, { ok: true, avatar });
-      }
-      const { users, sha } = await loadUsers();
-      const usr = users[s.account];
-      if (!usr) return send(res, { error: '账号不存在' }, 404);
-      if (usr.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: usr.banReason || '' }, 403);
-      if (usr.mustChangePassword) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
-      if (avatar) usr.avatar = avatar; else delete usr.avatar;
-      await saveUsers(users, sha);
-      return send(res, { ok: true, avatar });
-    }
-
-    if (u.pathname === '/api/profile' && req.method === 'POST') {
-      const s = await getSession(req);
-      if (!s) return send(res, { error: '请先登录' }, 401);
+    if (u.pathname === '/api/login' && req.method === 'POST') {
+      if (tooManyLoginFails(ip)) return send(res, { error: '尝试次数太多，10 分钟后再试' }, 429);
       const b = await readBody(req);
-      const rawNick = String(b.nick || b.nickname || '').trim();
-      if (!rawNick) return send(res, { error: '昵称不能为空' }, 400);
-      if (s.role === 'admin') {
-        if (rawNick.length > 24) return send(res, { error: '昵称不能超过 24 个字符' }, 400);
-        const { about, sha } = await loadAbout();
-        about.adminName = rawNick;
-        await saveAbout(about, sha);
-        adminProfileCache = { avatar: about.adminAvatar || '', name: rawNick, tokenVersion: about.adminTokenVersion || 0 };
-        return send(res, { ok: true, account: s.account, name: rawNick, role: s.role });
+      const account = String(b.account || b.name || '').trim().toLowerCase();
+      const pass = String(b.pass || '');
+      if (ADMIN_EMAIL && ADMIN_PASSWORD && account === ADMIN_EMAIL && safeEqual(pass, ADMIN_PASSWORD)) {
+        loginFails.delete(ip);
+        const sess = newAdminSession(b.remember !== false);
+        return send(res, { ...sess, account, name: '管理员', role: 'admin' });
       }
-      const nick = rawNick.slice(0, 24);
-      const { users, sha } = await loadUsers();
-      if (!users[s.account]) return send(res, { error: '账号不存在' }, 404);
-      if (users[s.account].banned) return send(res, { error: '账号已被禁用', banned: true, banReason: users[s.account].banReason || '' }, 403);
-      if (users[s.account].mustChangePassword) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
-      users[s.account].nick = nick;
-      await saveUsers(users, sha);
-      return send(res, { ok: true, account: s.account, name: nick, role: s.role });
+      recordLoginFail(ip);
+      return send(res, { error: '账号或密码不对' }, 401);
     }
-
-    if (u.pathname === '/api/password' && req.method === 'POST') {
-      const s = await getSession(req);
-      if (!s) return send(res, { error: '请先登录' }, 401);
-      if (s.role === 'admin') return send(res, { error: '管理员密码不在此修改，请在 Altare 环境变量 ADMIN_PASSWORD 中修改' }, 400);
-      if (tooManyFails(ip)) return send(res, { error: '尝试次数太多，10 分钟后再试' }, 429);
-      const b = await readBody(req);
-      const oldPass = String(b.oldPass || b.oldPassword || '');
-      const newPass = String(b.newPass || b.newPassword || '');
-      const newPass2 = b.newPass2 !== undefined ? String(b.newPass2) : (b.newPassword2 !== undefined ? String(b.newPassword2) : undefined);
-      if (newPass.length < 6) return send(res, { error: '新密码至少 6 位' }, 400);
-      if (newPass2 !== undefined && newPass2 !== newPass) return send(res, { error: '两次新密码不一致' }, 400);
-      if (newPass === oldPass) return send(res, { error: '新密码不能与旧密码相同' }, 400);
-      const { users, sha } = await loadUsers();
-      const usr = users[s.account];
-      if (!usr) return send(res, { error: '账号不存在' }, 404);
-      if (!verifyPass(oldPass, usr.pass)) { recordFail(ip); return send(res, { error: '旧密码不对' }, 401); }
-      if (usr.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: usr.banReason || '' }, 403);
-      usr.pass = hashPass(newPass);
-      usr.mustChangePassword = false;
-      usr.tokenVersion = (usr.tokenVersion || 0) + 1; // 旧令牌全部失效
-      await saveUsers(users, sha);
-      fails.delete(ip);
-      // 给当前设备发新令牌保持登录，其他设备旧令牌随 tokenVersion 递增失效
-      const sess = newSession(s.account, usr.nick || s.name, usr.role || 'user', s.remember, usr.tokenVersion);
-      return send(res, { ok: true, ...sess });
-    }
-
-    if (u.pathname === '/api/security-question' && req.method === 'POST') {
-      const s = await getSession(req);
-      if (!s) return send(res, { error: '请先登录' }, 401);
-      if (s.role === 'admin') return send(res, { error: '管理员账号不设置保密问题，密码在 Altare 环境变量 ADMIN_PASSWORD 中管理' }, 400);
-      if (tooManyFails(ip)) return send(res, { error: '尝试次数太多，10 分钟后再试' }, 429);
-      const b = await readBody(req);
-      const sec = parseSecurity(b);
-      if (!sec || !sec.question) return send(res, { error: '请填写保密问题和答案' }, 400);
-      const { users, sha } = await loadUsers();
-      const usr = users[s.account];
-      if (!usr) return send(res, { error: '账号不存在' }, 404);
-      if (usr.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: usr.banReason || '' }, 403);
-      if (usr.mustChangePassword) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
-      if (!verifyPass(String(b.pass || ''), usr.pass)) { recordFail(ip); return send(res, { error: '当前密码不对' }, 401); }
-      usr.securityQuestion = sec.question;
-      usr.securityAnswerHash = sec.answerHash;
-      await saveUsers(users, sha);
-      return send(res, { ok: true, hasSecurityQuestion: true, securityQuestion: sec.question });
-    }
-
-    // 找回密码第一步：取保密问题。账号不存在/未设置/管理员账号统一提示，不区分；
-    // 能返回问题本身即表明该账号设置了保密问题，这是自助找回流程的固有取舍。
-    if (u.pathname === '/api/forgot/question' && req.method === 'POST') {
-      const b = await readBody(req);
-      const account = String(b.account || '').trim().toLowerCase();
-      if (forgotLocked(account, ip)) return send(res, { error: '尝试次数太多，15 分钟后再试' }, 429);
-      const { users } = await loadUsers();
-      const usr = users[account];
-      if (!usr || !usr.securityAnswerHash || (ADMIN_EMAIL && account === ADMIN_EMAIL)) {
-        recordForgotFail(account, ip);
-        return send(res, { error: '该账号未设置保密问题或不存在，请联系管理员重置' }, 404);
-      }
-      return send(res, { account, question: usr.securityQuestion || '' });
-    }
-
-    if (u.pathname === '/api/forgot/verify' && req.method === 'POST') {
-      const b = await readBody(req);
-      const account = String(b.account || '').trim().toLowerCase();
-      if (forgotLocked(account, ip)) return send(res, { error: '尝试次数太多，15 分钟后再试' }, 429);
-      const { users } = await loadUsers();
-      const usr = users[account];
-      if (!usr || !verifyAnswer(b.answer, usr.securityAnswerHash)) {
-        recordForgotFail(account, ip);
-        return send(res, { error: '保密答案不对' }, 401);
-      }
-      forgotFails.delete(forgotKey(account, ip));
-      const rt = crypto.randomBytes(24).toString('hex');
-      resetTokens.set(rt, { account, exp: Date.now() + 600000 });
-      return send(res, { ok: true, resetToken: rt });
-    }
-
-    if (u.pathname === '/api/forgot/reset' && req.method === 'POST') {
-      const b = await readBody(req);
-      const rec = resetTokens.get(String(b.resetToken || ''));
-      if (!rec || Date.now() > rec.exp) { resetTokens.delete(String(b.resetToken || '')); return send(res, { error: '重置已过期，请重新验证保密问题' }, 401); }
-      const newPass = String(b.newPass || '');
-      if (newPass.length < 6) return send(res, { error: '新密码至少 6 位' }, 400);
-      if (b.newPass2 !== undefined && String(b.newPass2) !== newPass) return send(res, { error: '两次新密码不一致' }, 400);
-      const { users, sha } = await loadUsers();
-      const usr = users[rec.account];
-      if (!usr) return send(res, { error: '账号不存在' }, 404);
-      usr.pass = hashPass(newPass);
-      usr.mustChangePassword = false;
-      usr.tokenVersion = (usr.tokenVersion || 0) + 1; // 重置后旧令牌全部失效
-      await saveUsers(users, sha);
-      resetTokens.delete(String(b.resetToken || ''));
-      logAuth(req, ip, rec.account, '找回密码重置');
-      return send(res, { ok: true });
-    }
-
-    if (u.pathname === '/api/about' && req.method === 'GET') {
-      const { about } = await loadAbout();
-      const { adminTokenVersion, ...pub } = about;
-      return send(res, pub);
-    }
-
-    if (u.pathname === '/api/about' && (req.method === 'PUT' || req.method === 'POST')) {
-      const s = await getSession(req);
-      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
-      const b = await readBody(req);
-      const { about: existing, sha } = await loadAbout();
-      const about = {
-        adminAvatar: existing.adminAvatar || '',
-        adminName: String(existing.adminName || '').trim().slice(0, 24) || ABOUT_DEFAULT.adminName,
-        adminTokenVersion: existing.adminTokenVersion || 0,
-      }; // 头像/管理员昵称/令牌版本不走关于页编辑，避免被覆盖
-      for (const k of Object.keys(ABOUT_DEFAULT)) {
-        if (k === 'adminAvatar' || k === 'adminName' || k === 'adminTokenVersion') continue;
-        const v = String(b[k] || '').trim().slice(0, k === 'intro' ? 500 : 120);
-        about[k] = v || ABOUT_DEFAULT[k];
-      }
-      await saveAbout(about, sha);
-      adminProfileCache = { avatar: about.adminAvatar, name: about.adminName, tokenVersion: about.adminTokenVersion };
-      const { adminTokenVersion, ...pub } = about;
-      return send(res, pub);
-    }
-
     if (u.pathname === '/api/logout' && req.method === 'POST') {
       const s = await getSession(req);
       if (s && s.nonce) {
@@ -588,181 +624,261 @@ const server = http.createServer(async (req, res) => {
       }
       return send(res, { ok: true });
     }
-
-    if (u.pathname === '/api/register' && req.method === 'POST') {
+    // ---- 商城接口 ----
+    if (u.pathname === '/api/shop/settings' && req.method === 'GET') {
+      const { settings } = await loadShopSettings();
+      return send(res, settings);
+    }
+    if (u.pathname === '/api/shop/categories' && req.method === 'GET') {
+      const { data } = await loadShopCategories();
+      return send(res, Array.isArray(data) ? data.filter((c) => typeof c === 'string') : []);
+    }
+    if (u.pathname === '/api/shop/orders/query' && req.method === 'POST') {
+      if (shopOrderRateLimited(ip)) return send(res, { error: '查询太频繁，请稍后再试' }, 429);
       const b = await readBody(req);
-      const account = String(b.account || b.name || '').trim().toLowerCase();
-      const nick = String(b.nick || '').trim().slice(0, 24) || account.split('@')[0];
-      const pass = String(b.pass || '');
-      if (account.length < 3 || account.length > 64) return send(res, { error: '账号至少 3 个字符' }, 400);
-      if (pass.length < 6) return send(res, { error: '密码至少 6 位' }, 400);
-      if (b.pass2 !== undefined && String(b.pass2) !== pass) return send(res, { error: '两次密码不一致' }, 400);
-      if (ADMIN_EMAIL && account === ADMIN_EMAIL) return send(res, { error: '该账号不可注册' }, 400);
-      const sec = parseSecurity(b);
-      if (!sec) return send(res, { error: '保密问题和答案要么都填、要么都不填' }, 400);
-      const { users, sha } = await loadUsers();
-      if (users[account]) return send(res, { error: '账号已被注册，换一个或直接登录' }, 400);
-      users[account] = { nick, pass: hashPass(pass), role: 'user', banned: false, banReason: '', canAccessHiddenPage: false, mustChangePassword: false, securityQuestion: sec.question, securityAnswerHash: sec.answerHash, tokenVersion: 0, createdAt: new Date().toISOString() };
-      await saveUsers(users, sha);
-      const sess = newSession(account, nick, 'user', b.remember !== false, 0);
-      logAuth(req, ip, account, '注册');
-      return send(res, { ...sess, account, name: nick, role: 'user', avatar: null, canAccessHiddenPage: false, mustChangePassword: false, hasSecurityQuestion: !!sec.answerHash, securityQuestion: sec.question });
+      const orderNo = shopStr(b.orderNo, 40).toUpperCase();
+      const contact = shopStr(b.contact, 120);
+      if (!orderNo || !contact) return send(res, { error: '请填写订单号和下单联系方式' }, 400);
+      const { data } = await loadShopOrders();
+      const orders = Array.isArray(data) ? data : [];
+      const o = orders.find((x) => x && String(x.orderNo || '').toUpperCase() === orderNo && String(x.contact || '').trim() === contact);
+      recordShopOrderHit(ip);
+      if (!o) return send(res, { error: '订单不存在，或联系方式与下单时不一致' }, 404);
+      return send(res, { orderNo: o.orderNo, productName: o.productName, quantity: o.quantity, total: o.total, status: o.status, createdAt: o.createdAt });
     }
-
-    if (u.pathname === '/api/login' && req.method === 'POST') {
-      if (tooManyFails(ip)) return send(res, { error: '尝试次数太多，10 分钟后再试' }, 429);
+    if (u.pathname === '/api/shop/products' && req.method === 'GET') {
+      const { data } = await loadShopProducts();
+      const list = Array.isArray(data) ? data : [];
+      return send(res, sortProducts(list.filter((p) => p && p.active === true)).map(publicProduct));
+    }
+    if (u.pathname === '/api/shop/orders' && req.method === 'POST') {
+      if (shopOrderRateLimited(ip)) return send(res, { error: '下单太频繁，请稍后再试' }, 429);
       const b = await readBody(req);
-      const account = String(b.account || b.name || '').trim().toLowerCase();
-      const pass = String(b.pass || '');
-      // 管理员：谷歌邮箱 + 服务器环境变量里的管理员密码，与普通用户共用登录口
-      if (ADMIN_EMAIL && ADMIN_PASSWORD && account === ADMIN_EMAIL && safeEqual(pass, ADMIN_PASSWORD)) {
-        fails.delete(ip);
-        const adminProfile = await getAdminProfile();
-        const sess = newSession(account, adminProfile.name, 'admin', b.remember !== false, adminProfile.tokenVersion || 0);
-        logAuth(req, ip, account, '管理员登录');
-        return send(res, { ...sess, account, name: adminProfile.name, role: 'admin', avatar: adminProfile.avatar || null, canAccessHiddenPage: true, mustChangePassword: false, hasSecurityQuestion: false, securityQuestion: '' });
-      }
-      const { users } = await loadUsers();
-      const usr = users[account];
-      if (!usr || !verifyPass(pass, usr.pass)) {
-        recordFail(ip);
-        return send(res, { error: '账号或密码不对' }, 401);
-      }
-      if (usr.banned) return send(res, { error: '账号已被禁用，请联系管理员', banned: true, banReason: usr.banReason || '' }, 403);
-      fails.delete(ip);
-      const name = usr.nick || account.split('@')[0];
-      const sess = newSession(account, name, usr.role || 'user', b.remember !== false, usr.tokenVersion || 0);
-      logAuth(req, ip, account, '登录');
-      return send(res, { ...sess, account, name, role: usr.role || 'user', avatar: usr.avatar || null, canAccessHiddenPage: usr.canAccessHiddenPage === true, mustChangePassword: !!usr.mustChangePassword, hasSecurityQuestion: !!usr.securityAnswerHash, securityQuestion: usr.securityQuestion || '' });
+      if (b.__tooLarge) return send(res, { error: '提交内容太长' }, 413);
+      const productId = shopStr(b.productId, 80);
+      const quantity = shopInt(b.quantity, 1, 100);
+      const customerName = shopStr(b.customerName, 40);
+      const contact = shopStr(b.contact, 120);
+      const note = shopStr(b.note, 300);
+      const requestId = shopStr(b.requestId, 80);
+      if (!productId) return send(res, { error: '请选择商品' }, 400);
+      if (quantity === undefined) return send(res, { error: '数量必须是 1 到 100 的整数' }, 400);
+      if (!customerName) return send(res, { error: '请填写联系人' }, 400);
+      if (!contact) return send(res, { error: '请填写邮箱或联系方式' }, 400);
+      const result = await withShopLock(() => shopRetry(async () => {
+        const ordersFile = await loadShopOrders();
+        const orders = Array.isArray(ordersFile.data) ? ordersFile.data : [];
+        if (requestId) {
+          const dup = orders.find((o) => o.requestId === requestId);
+          if (dup) return { order: dup, duplicate: true };
+        }
+        const productsFile = await loadShopProducts();
+        const products = Array.isArray(productsFile.data) ? productsFile.data : [];
+        const p = products.find((x) => x && x.id === productId);
+        if (!p || p.active !== true) { const e = new Error('商品不存在或已下架'); e.statusCode = 404; throw e; }
+        if ((p.stock || 0) < quantity) { const e = new Error('库存不足，当前库存 ' + (p.stock || 0) + ' 张'); e.statusCode = 409; throw e; }
+        const now = new Date().toISOString();
+        const order = {
+          id: 'o' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex'),
+          orderNo: 'S' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(2).toString('hex').toUpperCase(),
+          productId: p.id, productName: p.name, region: p.region || '', denomination: p.denomination || '',
+          unitPrice: p.price, quantity, total: Math.round(p.price * quantity * 100) / 100,
+          customerName, contact, note, requestId: requestId || '',
+          status: 'pending_contact', stockDeducted: true,
+          createdAt: now, updatedAt: now,
+        };
+        p.stock -= quantity;
+        p.updatedAt = now;
+        await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, products, productsFile.sha);
+        try {
+          orders.unshift(order);
+          await saveShopFile('shop-orders.json', LOCAL_SHOP_ORDERS, orders, ordersFile.sha);
+        } catch (e) {
+          // 订单没存上则回滚库存，尽量保持两份数据一致
+          try {
+            const cur = await loadShopProducts();
+            const curList = Array.isArray(cur.data) ? cur.data : [];
+            const cp = curList.find((x) => x && x.id === productId);
+            if (cp) { cp.stock = (cp.stock || 0) + quantity; await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, curList, cur.sha); }
+          } catch (e2) {}
+          throw e;
+        }
+        return { order };
+      }));
+      if (!result.duplicate) recordShopOrderHit(ip);
+      const o = result.order;
+      return send(res, { ok: true, id: o.id, orderNo: o.orderNo, productName: o.productName, quantity: o.quantity, total: o.total, status: o.status });
     }
 
-    if (u.pathname === '/api/admin/users') {
-      const s = await getSession(req);
-      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
-      const { users } = await loadUsers();
-      return send(res, Object.entries(users).map(([account, v]) => ({
-        account, name: v.nick || account, role: v.role || 'user', banned: !!v.banned, banReason: v.banReason || '', mustChangePassword: !!v.mustChangePassword, hasSecurityQuestion: !!v.securityAnswerHash, canAccessHiddenPage: v.canAccessHiddenPage === true, createdAt: v.createdAt || null,
-      })));
+    if (u.pathname === '/api/admin/shop/products' && req.method === 'GET') {
+      if (!(await requireShopAdmin(req, res))) return;
+      const { data } = await loadShopProducts();
+      return send(res, sortProducts(Array.isArray(data) ? data : []));
     }
-
-    if (u.pathname === '/api/admin/logs') {
-      const s = await getSession(req);
-      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
-      return send(res, authLogs);
-    }
-
-    if (u.pathname === '/api/admin/ban' && req.method === 'POST') {
-      const s = await getSession(req);
-      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
+    if (u.pathname === '/api/admin/shop/products' && req.method === 'POST') {
+      if (!(await requireShopAdmin(req, res))) return;
       const b = await readBody(req);
-      const account = String(b.account || b.name || '').trim().toLowerCase();
-      const { users, sha } = await loadUsers();
-      if (!users[account]) return send(res, { error: '用户不存在' }, 404);
-      users[account].banned = b.banned !== undefined ? !!b.banned : !users[account].banned;
-      users[account].banReason = users[account].banned ? String(b.reason || '').trim().slice(0, 200) : '';
-      if (users[account].banned) users[account].tokenVersion = (users[account].tokenVersion || 0) + 1;
-      await saveUsers(users, sha);
-      // 封禁：tokenVersion 递增使旧令牌失效；验签时封禁优先返回 banned，3 秒心跳 /api/me 据此弹全屏遮罩；
-      // 解封后旧令牌仍因版本不符失效，用户需重新登录。
-      return send(res, { ok: true, account, banned: users[account].banned, banReason: users[account].banReason });
+      const v = validateProductInput(b, null);
+      if (v.error) return send(res, { error: v.error }, 400);
+      const created = await withShopLock(() => shopRetry(async () => {
+        const f = await loadShopProducts();
+        const list = Array.isArray(f.data) ? f.data : [];
+        list.push(v.product);
+        await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, list, f.sha);
+        return v.product;
+      }));
+      return send(res, created, 201);
     }
-
-    if (u.pathname === '/api/admin/reset-password' && req.method === 'POST') {
-      const s = await getSession(req);
-      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
+    const shopProductMatch = u.pathname.match(/^\/api\/admin\/shop\/products\/([^/]+)$/);
+    if (shopProductMatch && (req.method === 'PUT' || req.method === 'PATCH' || req.method === 'DELETE')) {
+      if (!(await requireShopAdmin(req, res))) return;
+      const id = decodeURIComponent(shopProductMatch[1]);
+      const b = req.method === 'DELETE' ? {} : await readBody(req);
+      const out = await withShopLock(() => shopRetry(async () => {
+        const f = await loadShopProducts();
+        const list = Array.isArray(f.data) ? f.data : [];
+        const idx = list.findIndex((x) => x && x.id === id);
+        if (idx < 0) { const e = new Error('商品不存在'); e.statusCode = 404; throw e; }
+        if (req.method === 'DELETE') {
+          const [removed] = list.splice(idx, 1);
+          await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, list, f.sha);
+          return { ok: true, id: removed.id };
+        }
+        const v = validateProductInput(b, list[idx]);
+        if (v.error) { const e = new Error(v.error); e.statusCode = 400; throw e; }
+        list[idx] = v.product;
+        await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, list, f.sha);
+        return v.product;
+      }));
+      return send(res, out);
+    }
+    if (u.pathname === '/api/admin/shop/categories' && req.method === 'GET') {
+      if (!(await requireShopAdmin(req, res))) return;
+      const { data } = await loadShopCategories();
+      return send(res, Array.isArray(data) ? data : []);
+    }
+    if (u.pathname === '/api/admin/shop/categories' && req.method === 'POST') {
+      if (!(await requireShopAdmin(req, res))) return;
       const b = await readBody(req);
-      const account = String(b.account || '').trim().toLowerCase();
-      if (ADMIN_EMAIL && account === ADMIN_EMAIL) return send(res, { error: '管理员密码在 Altare 环境变量 ADMIN_PASSWORD 中修改' }, 400);
-      let tempPass = String(b.tempPass || '');
-      if (tempPass && tempPass.length < 6) return send(res, { error: '临时密码至少 6 位' }, 400);
-      if (tempPass && b.tempPass2 !== undefined && String(b.tempPass2) !== tempPass) return send(res, { error: '两次临时密码不一致' }, 400);
-      const generated = !tempPass;
-      if (generated) tempPass = crypto.randomBytes(6).toString('base64url').slice(0, 10);
-      const { users, sha } = await loadUsers();
-      if (!users[account]) return send(res, { error: '用户不存在' }, 404);
-      users[account].pass = hashPass(tempPass);
-      users[account].mustChangePassword = true;
-      users[account].tokenVersion = (users[account].tokenVersion || 0) + 1; // 旧令牌全部失效
-      await saveUsers(users, sha);
-      logAuth(req, ip, account, '管理员重置密码');
-      // 临时密码只在本次响应里展示给管理员一次，服务端不保存明文
-      return send(res, { ok: true, account, tempPass, generated, mustChangePassword: true });
+      const name = shopStr(b.name, 40);
+      if (!name) return send(res, { error: '分类名称不能为空' }, 400);
+      const out = await withShopLock(() => shopRetry(async () => {
+        const f = await loadShopCategories();
+        const list = Array.isArray(f.data) ? f.data : [];
+        if (list.includes(name)) { const e = new Error('分类已存在'); e.statusCode = 409; throw e; }
+        list.push(name);
+        await saveShopFile('shop-categories.json', LOCAL_SHOP_CATEGORIES, list, f.sha);
+        return list;
+      }));
+      return send(res, out, 201);
     }
-
-    if (u.pathname === '/api/admin/hidden-permission' && req.method === 'POST') {
-      const s = await getSession(req);
-      if (!s || s.role !== 'admin') return send(res, { error: '无权限' }, 403);
+    const shopCategoryMatch = u.pathname.match(/^\/api\/admin\/shop\/categories\/([^/]+)$/);
+    if (shopCategoryMatch && (req.method === 'PUT' || req.method === 'DELETE')) {
+      if (!(await requireShopAdmin(req, res))) return;
+      const oldName = decodeURIComponent(shopCategoryMatch[1]);
+      const b = req.method === 'DELETE' ? {} : await readBody(req);
+      const newName = shopStr(b.name, 40);
+      if (req.method === 'PUT' && !newName) return send(res, { error: '分类名称不能为空' }, 400);
+      const out = await withShopLock(() => shopRetry(async () => {
+        const f = await loadShopCategories();
+        const list = Array.isArray(f.data) ? f.data : [];
+        const idx = list.indexOf(oldName);
+        if (idx < 0) { const e = new Error('分类不存在'); e.statusCode = 404; throw e; }
+        const pf = await loadShopProducts();
+        const products = Array.isArray(pf.data) ? pf.data : [];
+        if (req.method === 'DELETE') {
+          if (products.some((p) => p && p.category === oldName)) { const e = new Error('该分类下还有商品，先把商品改到其他分类再删除'); e.statusCode = 409; throw e; }
+          list.splice(idx, 1);
+        } else {
+          if (newName !== oldName && list.includes(newName)) { const e = new Error('分类已存在'); e.statusCode = 409; throw e; }
+          list[idx] = newName;
+          let touched = false;
+          for (const p of products) if (p && p.category === oldName) { p.category = newName; p.updatedAt = new Date().toISOString(); touched = true; }
+          if (touched) await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, products, pf.sha);
+        }
+        await saveShopFile('shop-categories.json', LOCAL_SHOP_CATEGORIES, list, f.sha);
+        return list;
+      }));
+      return send(res, out);
+    }
+    if (u.pathname === '/api/admin/shop/settings' && req.method === 'GET') {
+      if (!(await requireShopAdmin(req, res))) return;
+      const { settings } = await loadShopSettings();
+      return send(res, settings);
+    }
+    if (u.pathname === '/api/admin/shop/settings' && (req.method === 'PUT' || req.method === 'POST')) {
+      if (!(await requireShopAdmin(req, res))) return;
       const b = await readBody(req);
-      const account = String(b.account || '').trim().toLowerCase();
-      const { users, sha } = await loadUsers();
-      if (!users[account]) return send(res, { error: '用户不存在' }, 404);
-      users[account].canAccessHiddenPage = b.canAccessHiddenPage === true;
-      await saveUsers(users, sha);
-      return send(res, { ok: true, account, canAccessHiddenPage: users[account].canAccessHiddenPage });
+      const settings = {
+        shopName: shopStr(b.shopName, 40) || SHOP_SETTINGS_DEFAULT.shopName,
+        announcement: shopStr(b.announcement, 600),
+        contact: shopStr(b.contact, 120) || '待店主填写',
+        paymentNote: shopStr(b.paymentNote, 600) || '待店主填写',
+        deliveryNote: shopStr(b.deliveryNote, 600) || '待店主填写',
+      };
+      await withShopLock(() => shopRetry(async () => {
+        const f = await loadShopSettings();
+        await saveShopFile('shop-settings.json', LOCAL_SHOP_SETTINGS, settings, f.sha);
+      }));
+      return send(res, settings);
     }
-
-    if (u.pathname === '/api/hidden/page' && req.method === 'GET') {
-      const s = await getSession(req);
-      if (!s) return send(res, { error: '请先登录' }, 401);
-      if (s.banned) return send(res, { error: '账号已被禁用', banned: true, banReason: s.banReason || '' }, 403);
-      if (await mustChangeGuard(s)) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
-      if (!(await canAccessHidden(s))) return send(res, { error: '你没有访问该专属页面的权限' }, 403);
-      const html = await loadFanshuiPage();
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end(html);
+    if (u.pathname === '/api/admin/shop/orders' && req.method === 'GET') {
+      if (!(await requireShopAdmin(req, res))) return;
+      const { data } = await loadShopOrders();
+      return send(res, Array.isArray(data) ? data : []);
     }
-
-    if (u.pathname === '/api/hidden/messages' && req.method === 'GET') {
-      const s = await getSession(req);
-      if (!s) return send(res, { error: '请先登录' }, 401);
-      if (await mustChangeGuard(s)) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
-      if (!(await canAccessHidden(s))) return send(res, { error: '你没有访问该专属页面的权限' }, 403);
-      const { messages } = await loadHiddenMessages();
-      return send(res, messages.map((m) => ({ from: m.from, text: m.text, time: m.time })));
-    }
-
-    if (u.pathname === '/api/hidden/messages' && req.method === 'POST') {
-      const s = await getSession(req);
-      if (!s) return send(res, { error: '请先登录' }, 401);
-      if (await mustChangeGuard(s)) return send(res, { error: '请先修改密码', mustChangePassword: true }, 403);
-      if (!(await canAccessHidden(s))) return send(res, { error: '你没有访问该专属页面的权限' }, 403);
+    const shopOrderMatch = u.pathname.match(/^\/api\/admin\/shop\/orders\/([^/]+)$/);
+    if (shopOrderMatch && (req.method === 'PUT' || req.method === 'PATCH' || req.method === 'POST')) {
+      if (!(await requireShopAdmin(req, res))) return;
+      const id = decodeURIComponent(shopOrderMatch[1]);
       const b = await readBody(req);
-      const text = String(b.text || '').trim().slice(0, 300);
-      if (!text) return send(res, { error: '请先写下悄悄话内容' }, 400);
-      const from = String(b.from || '').trim().slice(0, 20) || s.name || '匿名';
-      const { messages, sha } = await loadHiddenMessages();
-      messages.unshift({ from, text, time: new Date().toISOString(), account: s.account });
-      if (messages.length > 200) messages.length = 200;
-      await saveHiddenMessages(messages, sha);
-      return send(res, { ok: true, messages: messages.map((m) => ({ from: m.from, text: m.text, time: m.time })) });
+      const status = shopStr(b.status, 40);
+      if (!SHOP_ORDER_STATUSES.includes(status)) return send(res, { error: '订单状态不正确' }, 400);
+      const out = await withShopLock(() => shopRetry(async () => {
+        const ordersFile = await loadShopOrders();
+        const orders = Array.isArray(ordersFile.data) ? ordersFile.data : [];
+        const order = orders.find((o) => o && o.id === id);
+        if (!order) { const e = new Error('订单不存在'); e.statusCode = 404; throw e; }
+        const wasCancelled = order.status === 'cancelled';
+        const willCancel = status === 'cancelled';
+        if (wasCancelled !== willCancel) {
+          // 取消时退回库存；从取消恢复时重新扣库存（不足则拒绝）
+          const productsFile = await loadShopProducts();
+          const products = Array.isArray(productsFile.data) ? productsFile.data : [];
+          const p = products.find((x) => x && x.id === order.productId);
+          if (willCancel && order.stockDeducted && p) {
+            p.stock = (p.stock || 0) + order.quantity;
+            p.updatedAt = new Date().toISOString();
+            order.stockDeducted = false;
+            await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, products, productsFile.sha);
+          } else if (!willCancel && !order.stockDeducted) {
+            if (!p || (p.stock || 0) < order.quantity) { const e = new Error('库存不足，不能恢复该订单'); e.statusCode = 409; throw e; }
+            p.stock -= order.quantity;
+            p.updatedAt = new Date().toISOString();
+            order.stockDeducted = true;
+            await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, products, productsFile.sha);
+          }
+        }
+        order.status = status;
+        order.updatedAt = new Date().toISOString();
+        await saveShopFile('shop-orders.json', LOCAL_SHOP_ORDERS, orders, ordersFile.sha);
+        return order;
+      }));
+      return send(res, out);
     }
 
-    if (u.pathname === '/api/contacts' && req.method === 'GET') {
-      if (!process.env.GITHUB_TOKEN) return send(res, {});
-      const f = await ghFile('contacts.json');
-      return send(res, f.data || {});
-    }
 
     if (u.pathname.startsWith('/api/')) return send(res, { error: '接口不存在' }, 404);
-
-    const file = u.pathname.startsWith('/workbench') ? 'workbench.html' : 'index.html';
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(fs.readFileSync(path.join(__dirname, file)));
+    if (u.pathname === '/' || u.pathname === '/shop' || u.pathname === '/shop/' || u.pathname === '/admin/shop') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(SHOP_HTML);
+    }
+    // 旧云站路径（/cloud、/workbench 等）一律不再提供
+    res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>页面不存在</title><body style="font-family:sans-serif;text-align:center;padding:60px 20px"><h1>页面不存在</h1><p><a href="/">返回商城首页</a></p></body></html>');
   } catch (e) {
+    if (e && e.statusCode && e.statusCode >= 400 && e.statusCode < 500) return send(res, { error: e.message }, e.statusCode);
     send(res, { error: '服务器开小差了，稍后再试' }, 500);
   }
 });
-server.listen(PORT, () => console.log('listening on ' + PORT + (ADMIN_EMAIL ? ' (admin email configured)' : ' (ADMIN_EMAIL not set)')));
-// 启动迁移：把旧明文数据文件加密回写到公开仓库；任一失败只记日志，下次写入时仍会自动加密。
-(async () => {
-  try {
-    const u = await loadUsers();
-    if (!u.encrypted && Object.keys(u.users).length) { await saveUsers(u.users, u.sha); console.log('[migrate] users.json encrypted'); }
-    const a = await loadAbout();
-    if (!a.encrypted && a.sha !== null || (!a.encrypted && !process.env.GITHUB_TOKEN && fs.existsSync(LOCAL_ABOUT))) {
-      await saveAbout(a.about, a.sha); console.log('[migrate] about.json encrypted');
-    }
-    const h = await loadHiddenMessages();
-    if (!h.encrypted && h.messages.length) { await saveHiddenMessages(h.messages, h.sha); console.log('[migrate] hidden-messages.json encrypted'); }
-  } catch (e) { console.warn('[migrate] skipped:', e.message); }
-})();
+server.listen(PORT, () => console.log('shop listening on ' + PORT + (ADMIN_EMAIL ? ' (admin email configured)' : ' (ADMIN_EMAIL not set)')));
