@@ -453,7 +453,7 @@ textarea{min-height:82px;resize:vertical}.row{display:grid;grid-template-columns
 <div class="msg" id="lf-msg"></div>
 </form></div></div>
 
-<script>document.getElementById("announcement").textContent="inline-home-ran";</script><script src="/shop.js?v=3"></script></body></html>`;
+<script>document.getElementById("announcement").textContent="inline-home-ran";</script><script src="/shop.js"></script></body></html>`;
 
 
 const SHOP_JS = `
