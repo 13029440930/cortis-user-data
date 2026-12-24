@@ -872,6 +872,18 @@ const server = http.createServer(async (req, res) => {
 
 
     if (u.pathname.startsWith('/api/')) return send(res, { error: '接口不存在' }, 404);
+    if (u.pathname === '/jstest') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>jstest</title><body>'
+        + '<p id="a">inline-not-run</p><p id="b">external-not-run</p>'
+        + '<button id="c" onclick="document.getElementById(\'c\').textContent=\'onclick-ran\'">onclick-not-run</button>'
+        + '<script>document.getElementById("a").textContent="inline-ran";</' + 'script>'
+        + '<script src="/jstest.js"></' + 'script></body></html>');
+    }
+    if (u.pathname === '/jstest.js') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('document.getElementById("b").textContent="external-ran";');
+    }
     if (u.pathname === '/shop.js') {
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
       return res.end(SHOP_JS);
