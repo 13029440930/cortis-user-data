@@ -14,9 +14,11 @@ const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const GH = 'https://api.github.com/repos/13029440930/cortis-user-data/contents/homepage/';
 
-const MASTER_SECRET = process.env.DATA_SECRET || process.env.GITHUB_TOKEN || ADMIN_PASSWORD || 'yunzhan-local-dev-only';
-if (!process.env.DATA_SECRET && !process.env.GITHUB_TOKEN && !ADMIN_PASSWORD) {
-  console.warn('[warn] no DATA_SECRET/GITHUB_TOKEN/ADMIN_PASSWORD set: using local-dev key derivation (local testing only)');
+// 主秘密只允许 DATA_SECRET（优先）或 GITHUB_TOKEN 派生，保持原派生算法不变以免旧密文解不开；
+// 两者都没有时仅本地开发：生成临时随机秘密（重启后旧数据/令牌失效），绝不打印秘密本身。
+const MASTER_SECRET = process.env.DATA_SECRET || process.env.GITHUB_TOKEN || crypto.randomBytes(32).toString('hex');
+if (!process.env.DATA_SECRET && !process.env.GITHUB_TOKEN) {
+  console.warn('[warn] no DATA_SECRET/GITHUB_TOKEN set: using ephemeral random secret (local testing only, data will not survive restart)');
 }
 function deriveKey(label) {
   return crypto.createHmac('sha256', MASTER_SECRET).update('yunzhan:' + label + ':v1').digest();
@@ -73,10 +75,42 @@ function saveLocal(name, file, data) {
 }
 
 // 管理员无状态签名令牌（HMAC-SHA256，重启不掉线）；绑定 ADMIN_PASSWORD 指纹，改密码旧令牌失效。
-// 退出登录把 nonce 放进内存黑名单（重启后清空，属已知取舍）。
-const REMEMBER_MS = 30 * 24 * 3600 * 1000;
+// 退出登录把 nonce 放进黑名单并加密持久化（shop-revoked.json），重启后仍失效；过期条目清理。
+const REMEMBER_MS = 7 * 24 * 3600 * 1000;
 const SESSION_MS = 12 * 3600 * 1000;
 const revokedNonces = new Map();
+const LOCAL_SHOP_REVOKED = path.join(__dirname, 'shop-revoked.local.json');
+let revokedLoaded = null;
+function ensureRevokedLoaded() {
+  if (!revokedLoaded) {
+    revokedLoaded = (async () => {
+      try {
+        const f = await loadShopFile('shop-revoked.json', LOCAL_SHOP_REVOKED, []);
+        const now = Date.now();
+        for (const e of (Array.isArray(f.data) ? f.data : [])) {
+          if (e && e.nonce && e.exp > now) revokedNonces.set(String(e.nonce), Number(e.exp));
+        }
+      } catch (e) { console.warn('[warn] revoked token list load failed'); }
+    })();
+  }
+  return revokedLoaded;
+}
+async function persistRevoked() {
+  const now = Date.now();
+  for (const [nonce, exp] of revokedNonces) if (exp < now) revokedNonces.delete(nonce);
+  const list = [...revokedNonces].map(([nonce, exp]) => ({ nonce, exp }));
+  await withShopLock(() => shopRetry(async () => {
+    const f = await loadShopFile('shop-revoked.json', LOCAL_SHOP_REVOKED, []);
+    // 合并磁盘上已有条目，避免并发退出互相覆盖
+    for (const e of (Array.isArray(f.data) ? f.data : [])) {
+      if (e && e.nonce && e.exp > now && !revokedNonces.has(String(e.nonce))) {
+        revokedNonces.set(String(e.nonce), Number(e.exp));
+        list.push({ nonce: String(e.nonce), exp: Number(e.exp) });
+      }
+    }
+    await saveShopFile('shop-revoked.json', LOCAL_SHOP_REVOKED, list, f.sha);
+  }));
+}
 function adminPassFingerprint() {
   return crypto.createHmac('sha256', SIGN_KEY).update('admin-pass:' + ADMIN_PASSWORD).digest('hex').slice(0, 16);
 }
@@ -97,6 +131,7 @@ async function getSession(req) {
   let p;
   try { p = JSON.parse(Buffer.from(parts[1], 'base64url').toString()); } catch (e) { return null; }
   if (!p || !p.exp || Date.now() > p.exp) return null;
+  await ensureRevokedLoaded();
   if (revokedNonces.has(p.nonce)) return null;
   // 只认管理员令牌；旧云站普通用户令牌一律无效
   if (p.role !== 'admin' || !ADMIN_EMAIL || p.account !== ADMIN_EMAIL) return null;
@@ -116,20 +151,62 @@ function readBody(req, limit) {
     req.on('error', () => resolve({}));
   });
 }
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'same-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Strict-Transport-Security': 'max-age=31536000',
+  // 内联脚本/样式需 unsafe-inline；商品图片只许 https（与后端校验一致）
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+};
 function send(res, obj, code = 200) {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(code, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
 }
+// 限流 IP：只取代理追加的最后一个 x-forwarded-for（客户端伪造的前段不作数），无代理头时用真实连接地址；
+// 并与真实连接地址组合成键，避免不同代理后同一伪造值串扰。
+function clientIpKey(req) {
+  const remote = (req.socket && req.socket.remoteAddress) || '';
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const client = xff.length ? xff[xff.length - 1] : remote;
+  return client + '|' + remote;
+}
 const loginFails = new Map();
+const loginAccountFails = new Map(); // account -> {n, at, lockedUntil}
+const LOGIN_IP_MAX = 10, LOGIN_ACCOUNT_MAX = 5, LOGIN_WINDOW_MS = 600000, LOGIN_LOCK_MS = 600000;
 function tooManyLoginFails(ip) {
   const f = loginFails.get(ip);
-  return f && Date.now() - f.at < 600000 && f.n >= 10;
+  return !!(f && Date.now() - f.at < LOGIN_WINDOW_MS && f.n >= LOGIN_IP_MAX);
 }
 function recordLoginFail(ip) {
   const f = loginFails.get(ip);
-  if (!f || Date.now() - f.at >= 600000) loginFails.set(ip, { n: 1, at: Date.now() });
-  else f.n++;
+  if (!f || Date.now() - f.at >= LOGIN_WINDOW_MS) loginFails.set(ip, { n: 1, at: Date.now() });
+  else { f.n++; f.at = Date.now(); }
 }
+function accountLocked(account) {
+  const f = loginAccountFails.get(account);
+  return !!(f && f.lockedUntil && Date.now() < f.lockedUntil);
+}
+function recordAccountFail(account) {
+  const now = Date.now();
+  let f = loginAccountFails.get(account);
+  if (!f || now - f.at >= LOGIN_WINDOW_MS) { f = { n: 0, at: now, lockedUntil: 0 }; loginAccountFails.set(account, f); }
+  f.n++; f.at = now;
+  if (f.n >= LOGIN_ACCOUNT_MAX) { f.lockedUntil = now + LOGIN_LOCK_MS; f.n = 0; }
+}
+function clearLoginFails(ip, account) { loginFails.delete(ip); loginAccountFails.delete(account); }
+// 定期清理限流计数表过期项，防止只增不删
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, f] of loginFails) if (now - f.at >= LOGIN_WINDOW_MS) loginFails.delete(k);
+  for (const [k, f] of loginAccountFails) if (now - f.at >= LOGIN_WINDOW_MS && !(f.lockedUntil && now < f.lockedUntil)) loginAccountFails.delete(k);
+  for (const [k, arr] of shopOrderHits) {
+    const kept = arr.filter((t) => now - t < 600000);
+    if (kept.length) shopOrderHits.set(k, kept); else shopOrderHits.delete(k);
+  }
+  for (const [nonce, exp] of revokedNonces) if (exp < now) revokedNonces.delete(nonce);
+}, 60000).unref();
 
 
 // ---- 卡网商城系统（2026-12-24）：客户端 / 与 /shop，管理员后台在商城页内；旧云站功能已全部移除 ----
@@ -268,12 +345,48 @@ function recordShopOrderHit(ip) {
   arr.push(Date.now());
   shopOrderHits.set(ip, arr);
 }
+// 未确认订单（待联系/待付款）30 分钟未确认自动取消并释放库存，防假订单占库存；已付款/已发货不释放。
+const ORDER_EXPIRE_MS = 30 * 60 * 1000;
+const ORDER_MAX_QUANTITY = 5;
+function expireStaleOrders(orders, products) {
+  const now = Date.now();
+  let changed = false, stockChanged = false;
+  for (const o of orders) {
+    if (!o || (o.status !== 'pending_contact' && o.status !== 'pending_payment')) continue;
+    const base = Date.parse(o.expireBaseAt || o.createdAt || '');
+    if (!Number.isFinite(base) || now - base < ORDER_EXPIRE_MS) continue;
+    if (o.stockDeducted !== false) {
+      const prod = products.find((x) => x && x.id === o.productId);
+      if (prod) { prod.stock = (prod.stock || 0) + (o.quantity || 0); prod.updatedAt = new Date(now).toISOString(); stockChanged = true; }
+      o.stockDeducted = false;
+    }
+    o.status = 'cancelled';
+    o.cancelReason = '未确认超时自动取消，库存已释放';
+    o.expiredAt = new Date(now).toISOString();
+    o.updatedAt = o.expiredAt;
+    changed = true;
+  }
+  return { changed, stockChanged };
+}
+// 懒执行释放：相关路径进入前调用（自带锁，勿在 withShopLock 回调内调用以免死等）
+async function releaseExpiredOrders() {
+  await withShopLock(() => shopRetry(async () => {
+    const ordersFile = await loadShopOrders();
+    const orders = Array.isArray(ordersFile.data) ? ordersFile.data : [];
+    const productsFile = await loadShopProducts();
+    const products = Array.isArray(productsFile.data) ? productsFile.data : [];
+    const r = expireStaleOrders(orders, products);
+    if (!r.changed) return;
+    if (r.stockChanged) await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, products, productsFile.sha);
+    await saveShopFile('shop-orders.json', LOCAL_SHOP_ORDERS, orders, ordersFile.sha);
+  }));
+}
 
 const SHOP_HTML = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>云站商城</title>
-<meta name="build" content="shop-inline-20261229">
+<meta name="build" content="shop-secure-20261229">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f5f7;color:#1d1d1f}
 a{color:inherit;text-decoration:none}.wrap{max-width:1080px;margin:auto;padding:0 16px 60px}
@@ -411,7 +524,7 @@ textarea{min-height:82px;resize:vertical}.row{display:grid;grid-template-columns
 <div class="modal" id="orderModal"><div class="sheet">
 <h3 id="orderTitle">提交订单</h3><div class="sub" id="orderSub"></div>
 <form id="orderForm">
-<label>数量 *</label><input id="of-qty" type="number" min="1" step="1" value="1">
+<label>数量 *（单笔最多 5 张）</label><input id="of-qty" type="number" min="1" max="5" step="1" value="1">
 <label>联系人 *</label><input id="of-name" maxlength="40" placeholder="怎么称呼您">
 <label>邮箱或联系方式 *</label><input id="of-contact" maxlength="120" placeholder="邮箱 / 微信 / 手机号">
 <label>备注</label><textarea id="of-note" maxlength="300" placeholder="可选"></textarea>
@@ -447,7 +560,7 @@ textarea{min-height:82px;resize:vertical}.row{display:grid;grid-template-columns
 <form id="loginForm">
 <label>账号 / 邮箱</label><input id="lf-account" autocomplete="username">
 <label>密码</label><input id="lf-pass" type="password" autocomplete="current-password">
-<label class="check"><input type="checkbox" id="lf-remember" checked> 记住登录</label>
+<label class="check"><input type="checkbox" id="lf-remember"> 记住登录（7 天）</label>
 <div style="display:flex;gap:9px;margin-top:17px;flex-wrap:wrap">
 <button class="btn" type="submit">登录</button>
 <button class="btn ghost" type="button" data-close="loginModal">取消</button></div>
@@ -455,7 +568,7 @@ textarea{min-height:82px;resize:vertical}.row{display:grid;grid-template-columns
 </form></div></div>
 
 <script>
-window.__SHOP_BUILD__='shop-inline-20261229';
+window.__SHOP_BUILD__='shop-secure-20261229';
 window.addEventListener('error', function (e) {
   var a = document.getElementById('announcement');
   if (a && a.textContent.indexOf('加载中') === 0) {
@@ -526,8 +639,8 @@ window.addEventListener('error', function (e) {
       localStorage.removeItem('cloudsite_token');
       sessionStorage.removeItem('session_token');
       if (t) {
-        if (remember === false) sessionStorage.setItem('session_token', t);
-        else localStorage.setItem('remember_token', t);
+        if (remember === true) localStorage.setItem('remember_token', t);
+        else sessionStorage.setItem('session_token', t);
       }
     } catch (e) {}
   }
@@ -720,7 +833,7 @@ window.addEventListener('error', function (e) {
     setText('orderTitle', '提交订单');
     setText('orderSub', p.name + ' · ' + money(p.price) + ' / 张 · 库存 ' + p.stock);
     $('of-qty').value = 1;
-    $('of-qty').max = p.stock;
+    $('of-qty').max = p.stock > 5 ? 5 : p.stock;
     $('of-msg').textContent = '';
     $('of-msg').className = 'msg';
     updateTotal();
@@ -1165,7 +1278,7 @@ window.addEventListener('error', function (e) {
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+  const ip = clientIpKey(req);
   try {
     if (u.pathname === '/api/me' && req.method === 'GET') {
       const s = await getSession(req);
@@ -1175,22 +1288,24 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/login' && req.method === 'POST') {
       if (tooManyLoginFails(ip)) return send(res, { error: '尝试次数太多，10 分钟后再试' }, 429);
       const b = await readBody(req);
-      const account = String(b.account || b.name || '').trim().toLowerCase();
+      const account = String(b.account || b.name || '').trim().toLowerCase().slice(0, 120);
       const pass = String(b.pass || '');
+      if (accountLocked(account)) return send(res, { error: '该账号尝试次数太多，已锁定 10 分钟后再试' }, 429);
       if (ADMIN_EMAIL && ADMIN_PASSWORD && account === ADMIN_EMAIL && safeEqual(pass, ADMIN_PASSWORD)) {
-        loginFails.delete(ip);
-        const sess = newAdminSession(b.remember !== false);
+        clearLoginFails(ip, account);
+        const sess = newAdminSession(b.remember === true);
         return send(res, { ...sess, account, name: '管理员', role: 'admin' });
       }
       recordLoginFail(ip);
+      if (account) recordAccountFail(account);
+      await new Promise((r) => setTimeout(r, 300));
       return send(res, { error: '账号或密码不对' }, 401);
     }
     if (u.pathname === '/api/logout' && req.method === 'POST') {
       const s = await getSession(req);
       if (s && s.nonce) {
         revokedNonces.set(s.nonce, s.exp);
-        const now = Date.now();
-        for (const [nonce, exp] of revokedNonces) if (exp < now) revokedNonces.delete(nonce);
+        try { await persistRevoked(); } catch (e) { console.warn('[warn] revoked token persist failed'); }
       }
       return send(res, { ok: true });
     }
@@ -1209,6 +1324,7 @@ const server = http.createServer(async (req, res) => {
       const orderNo = shopStr(b.orderNo, 40).toUpperCase();
       const contact = shopStr(b.contact, 120);
       if (!orderNo || !contact) return send(res, { error: '请填写订单号和下单联系方式' }, 400);
+      await releaseExpiredOrders();
       const { data } = await loadShopOrders();
       const orders = Array.isArray(data) ? data : [];
       const o = orders.find((x) => x && String(x.orderNo || '').toUpperCase() === orderNo && String(x.contact || '').trim() === contact);
@@ -1217,6 +1333,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, { orderNo: o.orderNo, productName: o.productName, quantity: o.quantity, total: o.total, status: o.status, createdAt: o.createdAt });
     }
     if (u.pathname === '/api/shop/products' && req.method === 'GET') {
+      await releaseExpiredOrders();
       const { data } = await loadShopProducts();
       const list = Array.isArray(data) ? data : [];
       return send(res, sortProducts(list.filter((p) => p && p.active === true)).map(publicProduct));
@@ -1226,15 +1343,16 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       if (b.__tooLarge) return send(res, { error: '提交内容太长' }, 413);
       const productId = shopStr(b.productId, 80);
-      const quantity = shopInt(b.quantity, 1, 100);
+      const quantity = shopInt(b.quantity, 1, ORDER_MAX_QUANTITY);
       const customerName = shopStr(b.customerName, 40);
       const contact = shopStr(b.contact, 120);
       const note = shopStr(b.note, 300);
       const requestId = shopStr(b.requestId, 80);
       if (!productId) return send(res, { error: '请选择商品' }, 400);
-      if (quantity === undefined) return send(res, { error: '数量必须是 1 到 100 的整数' }, 400);
+      if (quantity === undefined) return send(res, { error: '单笔订单最多购买 ' + ORDER_MAX_QUANTITY + ' 张，数量必须是 1 到 ' + ORDER_MAX_QUANTITY + ' 的整数' }, 400);
       if (!customerName) return send(res, { error: '请填写联系人' }, 400);
       if (!contact) return send(res, { error: '请填写邮箱或联系方式' }, 400);
+      await releaseExpiredOrders();
       const result = await withShopLock(() => shopRetry(async () => {
         const ordersFile = await loadShopOrders();
         const orders = Array.isArray(ordersFile.data) ? ordersFile.data : [];
@@ -1250,7 +1368,7 @@ const server = http.createServer(async (req, res) => {
         const now = new Date().toISOString();
         const order = {
           id: 'o' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex'),
-          orderNo: 'S' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(2).toString('hex').toUpperCase(),
+          orderNo: 'S' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(6).toString('hex').toUpperCase(),
           productId: p.id, productName: p.name, region: p.region || '', denomination: p.denomination || '',
           unitPrice: p.price, quantity, total: Math.round(p.price * quantity * 100) / 100,
           customerName, contact, note, requestId: requestId || '',
@@ -1282,6 +1400,7 @@ const server = http.createServer(async (req, res) => {
 
     if (u.pathname === '/api/admin/shop/products' && req.method === 'GET') {
       if (!(await requireShopAdmin(req, res))) return;
+      await releaseExpiredOrders();
       const { data } = await loadShopProducts();
       return send(res, sortProducts(Array.isArray(data) ? data : []));
     }
@@ -1394,6 +1513,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === '/api/admin/shop/orders' && req.method === 'GET') {
       if (!(await requireShopAdmin(req, res))) return;
+      await releaseExpiredOrders();
       const { data } = await loadShopOrders();
       return send(res, Array.isArray(data) ? data : []);
     }
@@ -1404,6 +1524,7 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const status = shopStr(b.status, 40);
       if (!SHOP_ORDER_STATUSES.includes(status)) return send(res, { error: '订单状态不正确' }, 400);
+      await releaseExpiredOrders();
       const out = await withShopLock(() => shopRetry(async () => {
         const ordersFile = await loadShopOrders();
         const orders = Array.isArray(ordersFile.data) ? ordersFile.data : [];
@@ -1416,12 +1537,14 @@ const server = http.createServer(async (req, res) => {
           const productsFile = await loadShopProducts();
           const products = Array.isArray(productsFile.data) ? productsFile.data : [];
           const p = products.find((x) => x && x.id === order.productId);
-          if (willCancel && order.stockDeducted && p) {
-            p.stock = (p.stock || 0) + order.quantity;
-            p.updatedAt = new Date().toISOString();
+          if (willCancel && order.stockDeducted !== false) {
+            if (p) {
+              p.stock = (p.stock || 0) + order.quantity;
+              p.updatedAt = new Date().toISOString();
+              await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, products, productsFile.sha);
+            }
             order.stockDeducted = false;
-            await saveShopFile('shop-products.json', LOCAL_SHOP_PRODUCTS, products, productsFile.sha);
-          } else if (!willCancel && !order.stockDeducted) {
+          } else if (!willCancel && order.stockDeducted === false) {
             if (!p || (p.stock || 0) < order.quantity) { const e = new Error('库存不足，不能恢复该订单'); e.statusCode = 409; throw e; }
             p.stock -= order.quantity;
             p.updatedAt = new Date().toISOString();
@@ -1430,6 +1553,8 @@ const server = http.createServer(async (req, res) => {
           }
         }
         order.status = status;
+        if (status === 'pending_contact' || status === 'pending_payment') order.expireBaseAt = new Date().toISOString();
+        if (!willCancel) { delete order.cancelReason; delete order.expiredAt; }
         order.updatedAt = new Date().toISOString();
         await saveShopFile('shop-orders.json', LOCAL_SHOP_ORDERS, orders, ordersFile.sha);
         return order;
@@ -1440,11 +1565,11 @@ const server = http.createServer(async (req, res) => {
 
     if (u.pathname.startsWith('/api/')) return send(res, { error: '接口不存在' }, 404);
     if (u.pathname === '/' || u.pathname === '/shop' || u.pathname === '/shop/' || u.pathname === '/admin/shop') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       return res.end(SHOP_HTML);
     }
     // 旧云站路径（/cloud、/workbench 等）一律不再提供
-    res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>页面不存在</title><body style="font-family:sans-serif;text-align:center;padding:60px 20px"><h1>页面不存在</h1><p><a href="/">返回商城首页</a></p></body></html>');
   } catch (e) {
     if (e && e.statusCode && e.statusCode >= 400 && e.statusCode < 500) return send(res, { error: e.message }, e.statusCode);
