@@ -273,6 +273,7 @@ const SHOP_HTML = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>云站商城</title>
+<meta name="build" content="shop-inline-20261229">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f5f7;color:#1d1d1f}
 a{color:inherit;text-decoration:none}.wrap{max-width:1080px;margin:auto;padding:0 16px 60px}
@@ -453,10 +454,14 @@ textarea{min-height:82px;resize:vertical}.row{display:grid;grid-template-columns
 <div class="msg" id="lf-msg"></div>
 </form></div></div>
 
-<script src="/yunzhan-app.js"></script></body></html>`;
-
-
-const SHOP_JS = `
+<script>
+window.__SHOP_BUILD__='shop-inline-20261229';
+window.addEventListener('error', function (e) {
+  var a = document.getElementById('announcement');
+  if (a && a.textContent.indexOf('加载中') === 0) {
+    a.textContent = '页面脚本出错：' + (e.message || '未知错误') + '，请刷新重试。';
+  }
+});
 (function () {
   'use strict';
 
@@ -480,13 +485,6 @@ const SHOP_JS = `
   };
 
   function $(id) { return document.getElementById(id); }
-
-  window.addEventListener('error', function (e) {
-    var a = $('announcement');
-    if (a && a.textContent.indexOf('加载中') === 0) {
-      a.textContent = '页面脚本出错：' + (e.message || '未知错误') + '，请刷新重试。';
-    }
-  });
 
   function trimStr(v) {
     var t = String(v == null ? '' : v);
@@ -1161,7 +1159,9 @@ const SHOP_JS = `
     }
   });
 })();
-`;
+</script></body></html>`;
+
+
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -1439,22 +1439,6 @@ const server = http.createServer(async (req, res) => {
 
 
     if (u.pathname.startsWith('/api/')) return send(res, { error: '接口不存在' }, 404);
-    if (u.pathname === '/jstest') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>jstest</title><body>'
-        + '<p id="a">inline-not-run</p><p id="b">external-not-run</p>'
-        + '<button id="c" onclick="document.getElementById(\'c\').textContent=\'onclick-ran\'">onclick-not-run</button>'
-        + '<script>document.getElementById("a").textContent="inline-ran";</' + 'script>'
-        + '<script src="/jstest.js"></' + 'script></body></html>');
-    }
-    if (u.pathname === '/jstest.js') {
-      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end('document.getElementById("b").textContent="external-ran";');
-    }
-    if (u.pathname === '/yunzhan-app.js') {
-      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
-      return res.end(SHOP_JS);
-    }
     if (u.pathname === '/' || u.pathname === '/shop' || u.pathname === '/shop/' || u.pathname === '/admin/shop') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       return res.end(SHOP_HTML);
